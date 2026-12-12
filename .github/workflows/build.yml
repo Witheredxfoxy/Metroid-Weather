@@ -23,13 +23,21 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.10.2'
+          gradle-version: '8.14.3'
 
       - name: Build APK
         working-directory: unpacked/MetroidWeather
         run: gradle assembleDebug --no-daemon --stacktrace
 
+      - name: Keep the APK from test branches
+        if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: MetroidWeather-test-apk
+          path: unpacked/MetroidWeather/app/build/outputs/apk/debug/app-debug.apk
+
       - name: Publish to Releases
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
