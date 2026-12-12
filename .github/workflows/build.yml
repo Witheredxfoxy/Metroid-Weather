@@ -27,20 +27,25 @@ jobs:
 
       - name: Build APK
         working-directory: unpacked/MetroidWeather
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Keep the APK from test branches
         if: github.ref != 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: MetroidWeather-test-apk
-          path: unpacked/MetroidWeather/app/build/outputs/apk/debug/app-debug.apk
+          path: unpacked/MetroidWeather/app/build/outputs/apk/release/app-release.apk
 
       - name: Publish to Releases
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp unpacked/MetroidWeather/app/build/outputs/apk/debug/app-debug.apk MetroidWeather.apk
+          cp unpacked/MetroidWeather/app/build/outputs/apk/release/app-release.apk MetroidWeather.apk
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest MetroidWeather.apk --title "Metroid Weather (latest build)" --notes "Tap MetroidWeather.apk on your phone to install."
+          VC=$(grep -oP 'versionCode \K[0-9]+' unpacked/MetroidWeather/app/build.gradle)
+          VN=$(grep -oP "versionName '\K[^']+" unpacked/MetroidWeather/app/build.gradle)
+          gh release create latest MetroidWeather.apk --title "Metroid Weather $VN" --notes "Tap MetroidWeather.apk on your phone to download it, then open it to install.
+
+          versionCode: $VC
+          versionName: $VN"
