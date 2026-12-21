@@ -1,4 +1,4 @@
-name: Build Metroid Weather APK
+name: Build Metroid Weather (Android and Windows)
 
 on:
   push:
@@ -8,7 +8,7 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,23 +29,86 @@ jobs:
         working-directory: unpacked/MetroidWeather
         run: gradle assembleRelease --no-daemon --stacktrace
 
-      - name: Keep the APK from test branches
-        if: github.ref != 'refs/heads/main'
+      - name: Keep the APK
         uses: actions/upload-artifact@v4
         with:
-          name: MetroidWeather-test-apk
+          name: MetroidWeather-apk
           path: unpacked/MetroidWeather/app/build/outputs/apk/release/app-release.apk
 
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack project zip
+        shell: pwsh
+        run: Expand-Archive -Path MetroidWeather-android-project.zip -DestinationPath unpacked -Force
+
+      - name: Check for the Windows app
+        id: has
+        shell: bash
+        run: if [ -f unpacked/MetroidWeather/desktop/src-tauri/tauri.conf.json ]; then echo "yes=1" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.has.outputs.yes == '1'
+
+      - uses: Swatinem/rust-cache@v2
+        if: steps.has.outputs.yes == '1'
+        with:
+          workspaces: unpacked/MetroidWeather/desktop/src-tauri -> target
+
+      - name: Build installer
+        if: steps.has.outputs.yes == '1'
+        shell: bash
+        working-directory: unpacked/MetroidWeather/desktop
+        run: |
+          VN=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" ../app/build.gradle)
+          SV="$VN"; case "$SV" in *.*.*) ;; *) SV="$SV.0" ;; esac
+          node -e "const fs=require('fs'),f='src-tauri/tauri.conf.json',j=JSON.parse(fs.readFileSync(f,'utf8'));j.version=process.argv[1];fs.writeFileSync(f,JSON.stringify(j,null,2))" "$SV"
+          echo "Building Metroid Weather $SV for Windows"
+          npx --yes @tauri-apps/cli@2 build --bundles nsis
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe ../../../MetroidWeather-Windows-Setup.exe
+
+      - name: Keep the installer
+        if: steps.has.outputs.yes == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: MetroidWeather-windows
+          path: MetroidWeather-Windows-Setup.exe
+
+  publish:
+    needs: [android, windows]
+    # The phone app still publishes if the Windows build fails.
+    if: always() && github.ref == 'refs/heads/main' && needs.android.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: MetroidWeather-apk
+          path: out
+
+      - uses: actions/download-artifact@v4
+        if: needs.windows.result == 'success'
+        continue-on-error: true
+        with:
+          name: MetroidWeather-windows
+          path: out
+
       - name: Publish to Releases
-        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp unpacked/MetroidWeather/app/build/outputs/apk/release/app-release.apk MetroidWeather.apk
+          cp out/app-release.apk MetroidWeather.apk
+          FILES="MetroidWeather.apk"
+          if [ -f out/MetroidWeather-Windows-Setup.exe ]; then cp out/MetroidWeather-Windows-Setup.exe .; FILES="$FILES MetroidWeather-Windows-Setup.exe"; fi
+          G=$(unzip -p MetroidWeather-android-project.zip MetroidWeather/app/build.gradle)
+          VC=$(echo "$G" | grep -oP 'versionCode \K[0-9]+')
+          VN=$(echo "$G" | grep -oP "versionName '\K[^']+")
           gh release delete latest --yes --cleanup-tag || true
-          VC=$(grep -oP 'versionCode \K[0-9]+' unpacked/MetroidWeather/app/build.gradle)
-          VN=$(grep -oP "versionName '\K[^']+" unpacked/MetroidWeather/app/build.gradle)
-          gh release create latest MetroidWeather.apk --title "Metroid Weather $VN" --notes "Tap MetroidWeather.apk on your phone to download it, then open it to install.
+          gh release create latest $FILES --title "Metroid Weather $VN" --notes "Phone: tap MetroidWeather.apk to download it, then open it to install.
+          Windows: download MetroidWeather-Windows-Setup.exe and run it (if Windows SmartScreen warns, click More info, then Run anyway).
 
           versionCode: $VC
           versionName: $VN"
