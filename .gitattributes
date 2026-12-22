@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.gif binary
+*.ico binary
+*.gz binary
+*.zip binary
+*.keystore binary
+*.woff2 binary
+app/src/main/assets/lib/** -text
+tests/fixtures/** -text

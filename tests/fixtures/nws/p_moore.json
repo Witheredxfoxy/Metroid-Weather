@@ -1,0 +1,112 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "s": "https://schema.org/",
+            "geo": "http://www.opengis.net/ont/geosparql#",
+            "unit": "http://codes.wmo.int/common/unit/",
+            "@vocab": "https://api.weather.gov/ontology#",
+            "geometry": {
+                "@id": "s:GeoCoordinates",
+                "@type": "geo:wktLiteral"
+            },
+            "city": "s:addressLocality",
+            "state": "s:addressRegion",
+            "distance": {
+                "@id": "s:Distance",
+                "@type": "s:QuantitativeValue"
+            },
+            "bearing": {
+                "@type": "s:QuantitativeValue"
+            },
+            "value": {
+                "@id": "s:value"
+            },
+            "unitCode": {
+                "@id": "s:unitCode",
+                "@type": "@id"
+            },
+            "forecastOffice": {
+                "@type": "@id"
+            },
+            "forecastGridData": {
+                "@type": "@id"
+            },
+            "publicZone": {
+                "@type": "@id"
+            },
+            "county": {
+                "@type": "@id"
+            }
+        }
+    ],
+    "id": "https://api.weather.gov/points/35.3395,-97.4867",
+    "type": "Feature",
+    "geometry": {
+        "type": "Point",
+        "coordinates": [
+            -97.4867,
+            35.3395
+        ]
+    },
+    "properties": {
+        "@id": "https://api.weather.gov/points/35.3395,-97.4867",
+        "@type": "wx:Point",
+        "cwa": "OUN",
+        "type": "land",
+        "forecastOffice": "https://api.weather.gov/offices/OUN",
+        "gridId": "OUN",
+        "gridX": 98,
+        "gridY": 88,
+        "forecast": "https://api.weather.gov/gridpoints/OUN/98,88/forecast",
+        "forecastHourly": "https://api.weather.gov/gridpoints/OUN/98,88/forecast/hourly",
+        "forecastGridData": "https://api.weather.gov/gridpoints/OUN/98,88",
+        "observationStations": "https://api.weather.gov/gridpoints/OUN/98,88/stations",
+        "relativeLocation": {
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -97.4747635,
+                    35.3285033
+                ]
+            },
+            "properties": {
+                "city": "Moore",
+                "state": "OK",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 0
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 0
+                }
+            }
+        },
+        "forecastZone": "https://api.weather.gov/zones/forecast/OKZ029",
+        "county": "https://api.weather.gov/zones/county/OKC027",
+        "fireWeatherZone": "https://api.weather.gov/zones/fire/OKZ029",
+        "timeZone": "America/Chicago",
+        "radarStation": "KTLX",
+        "astronomicalData": {
+            "sunrise": "2026-12-04T07:23:10-06:00",
+            "sunset": "2026-12-04T17:17:18-06:00",
+            "transit": "2026-12-04T12:20:14-06:00",
+            "civilTwilightBegin": "2026-12-04T06:55:18-06:00",
+            "civilTwilightEnd": "2026-12-04T17:45:10-06:00",
+            "nauticalTwilightBegin": "2026-12-04T06:23:46-06:00",
+            "nauticalTwilightEnd": "2026-12-04T18:16:42-06:00",
+            "astronomicalTwilightBegin": "2026-12-04T05:53:00-06:00",
+            "astronomicalTwilightEnd": "2026-12-04T18:47:28-06:00"
+        },
+        "nwr": {
+            "transmitter": "WXK85",
+            "sameCode": "040027",
+            "areaBroadcast": "https://api.weather.gov/radio/WXK85/broadcast",
+            "pointBroadcast": "https://api.weather.gov/points/35.3395,-97.4867/radio"
+        }
+    }
+}

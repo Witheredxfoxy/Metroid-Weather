@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Metroid Weather</string>
+    <string name="widget_desc">Conditions, an hourly temperature and rain chart, and alerts</string>
+    <string name="widget_large_desc">Conditions, rain in the next hour, hourly chart, 5-day forecast and alerts</string>
+    <string name="widget_mini_desc">Temperature, sky, high and low and rain at a glance</string>
+    <string name="widget_strip_desc">One line: temperature, sky, rain next hour and the alert level</string>
+</resources>

@@ -1,0 +1,404 @@
+{
+    "@context": {
+        "@version": "1.1",
+        "@vocab": "https://api.weather.gov/ontology#"
+    },
+    "@graph": [
+        {
+            "@id": "https://api.weather.gov/products/093b351c-2c05-4a4c-80dd-7e0544a5110c",
+            "id": "093b351c-2c05-4a4c-80dd-7e0544a5110c",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-04T23:41:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/4305d358-e437-4af8-ab43-55ae36c02454",
+            "id": "4305d358-e437-4af8-ab43-55ae36c02454",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-04T18:41:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/8c91dadb-986f-400d-82e5-57ce0e0aa4c9",
+            "id": "8c91dadb-986f-400d-82e5-57ce0e0aa4c9",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-04T17:15:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/4dd2c520-db52-4239-9c77-ace5a8154be4",
+            "id": "4dd2c520-db52-4239-9c77-ace5a8154be4",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-04T11:05:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/83260254-b736-4f67-9bc2-310b401dbda6",
+            "id": "83260254-b736-4f67-9bc2-310b401dbda6",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-04T06:30:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/19cd7bc5-766d-4caf-9de4-77b6035cdf8a",
+            "id": "19cd7bc5-766d-4caf-9de4-77b6035cdf8a",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-04T05:06:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/e6892d6d-9b29-4a1f-9380-5c5852189969",
+            "id": "e6892d6d-9b29-4a1f-9380-5c5852189969",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-03T23:48:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/fc96b3a2-af29-4ca8-8f5d-3c086f7a1a74",
+            "id": "fc96b3a2-af29-4ca8-8f5d-3c086f7a1a74",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-03T18:40:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/ce5301a9-a522-4448-b3ba-15cb4cb5c9ea",
+            "id": "ce5301a9-a522-4448-b3ba-15cb4cb5c9ea",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-03T17:11:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/180cacc7-85ac-4edb-88e9-f9d2478ea963",
+            "id": "180cacc7-85ac-4edb-88e9-f9d2478ea963",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-03T11:36:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/b77ca962-6a17-42eb-baba-03f133f9344f",
+            "id": "b77ca962-6a17-42eb-baba-03f133f9344f",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-03T06:50:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/72132c6b-6092-4d66-ab66-bf5c4eaa9457",
+            "id": "72132c6b-6092-4d66-ab66-bf5c4eaa9457",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-03T04:59:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/6a17ae51-bf7d-40b1-a2af-d696211f2690",
+            "id": "6a17ae51-bf7d-40b1-a2af-d696211f2690",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-02T23:38:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/4bfc1853-f5ad-4bf8-a9a0-8418076e2001",
+            "id": "4bfc1853-f5ad-4bf8-a9a0-8418076e2001",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-02T19:00:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/2c4434ab-aa9c-4bd2-96e8-0ad180028526",
+            "id": "2c4434ab-aa9c-4bd2-96e8-0ad180028526",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-02T17:13:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/d8bb387d-a4dc-458d-b579-bb41816f7210",
+            "id": "d8bb387d-a4dc-458d-b579-bb41816f7210",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-02T11:51:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/46903fe0-183c-4e87-b25d-cf51eaaa3116",
+            "id": "46903fe0-183c-4e87-b25d-cf51eaaa3116",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-02T06:44:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/36e7f396-3dda-4a81-b5bd-76ea51b253ab",
+            "id": "36e7f396-3dda-4a81-b5bd-76ea51b253ab",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-02T02:39:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/41e99ed0-7d37-430c-b9f9-274360c25b3f",
+            "id": "41e99ed0-7d37-430c-b9f9-274360c25b3f",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-01T22:59:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/2ae71851-d965-4025-a2c9-4e9ab452df73",
+            "id": "2ae71851-d965-4025-a2c9-4e9ab452df73",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-01T18:36:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/de415d17-bdbc-4632-9acd-ed0f1028442e",
+            "id": "de415d17-bdbc-4632-9acd-ed0f1028442e",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-01T17:44:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/bc319402-0e1a-41aa-b02e-a875bc6b22b2",
+            "id": "bc319402-0e1a-41aa-b02e-a875bc6b22b2",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-01T11:37:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/19376d91-9519-4e2a-949e-49cf1bb75d66",
+            "id": "19376d91-9519-4e2a-949e-49cf1bb75d66",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-01T06:36:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/2359630e-baf4-41a2-bbe1-ecf1fd137da7",
+            "id": "2359630e-baf4-41a2-bbe1-ecf1fd137da7",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-12-01T03:41:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/f9ed09f5-713e-4565-96a9-d1c0a9f409c0",
+            "id": "f9ed09f5-713e-4565-96a9-d1c0a9f409c0",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-30T23:01:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/0d27943e-bdce-4c0f-9ab3-12352945fae5",
+            "id": "0d27943e-bdce-4c0f-9ab3-12352945fae5",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-30T18:47:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/6a5c545e-3ff8-445d-af04-cf55f3f383fd",
+            "id": "6a5c545e-3ff8-445d-af04-cf55f3f383fd",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-30T17:26:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/efc221d9-7a2a-417e-9109-b98b51efa69d",
+            "id": "efc221d9-7a2a-417e-9109-b98b51efa69d",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-30T11:45:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/84a71e15-6bfa-478a-83fa-f4c7555b4ac2",
+            "id": "84a71e15-6bfa-478a-83fa-f4c7555b4ac2",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-30T07:09:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/d97fbd28-f643-4d52-82a7-272198702b1f",
+            "id": "d97fbd28-f643-4d52-82a7-272198702b1f",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-30T03:50:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/cd27f832-08c5-44e1-8169-30a511237270",
+            "id": "cd27f832-08c5-44e1-8169-30a511237270",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-29T22:50:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/bea8f082-1e8f-470b-871d-e7ed1af4972b",
+            "id": "bea8f082-1e8f-470b-871d-e7ed1af4972b",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-29T18:35:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/86190306-54af-476e-adbc-bedf6fe35605",
+            "id": "86190306-54af-476e-adbc-bedf6fe35605",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-29T18:27:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/0bc0d857-6719-448b-bcd1-6e0583008b12",
+            "id": "0bc0d857-6719-448b-bcd1-6e0583008b12",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-29T17:26:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/8389e0f6-0a2f-4bf3-b772-c6cd66ae4a0e",
+            "id": "8389e0f6-0a2f-4bf3-b772-c6cd66ae4a0e",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-29T12:15:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/ed2f4def-05f2-4a83-924f-fd66e1308342",
+            "id": "ed2f4def-05f2-4a83-924f-fd66e1308342",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-29T10:35:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/44bc93ff-85b5-4398-97ae-c3d5a960ad01",
+            "id": "44bc93ff-85b5-4398-97ae-c3d5a960ad01",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-29T07:57:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/ae6622bc-45e5-4115-8f0a-14b38d82185c",
+            "id": "ae6622bc-45e5-4115-8f0a-14b38d82185c",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-29T04:30:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/1aba474d-322c-4350-bade-c995dcda710a",
+            "id": "1aba474d-322c-4350-bade-c995dcda710a",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-28T23:22:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/8529bb9c-5c7b-418d-9b23-cb3a63012375",
+            "id": "8529bb9c-5c7b-418d-9b23-cb3a63012375",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-28T18:33:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/b9085500-2c7b-4b5a-a7a0-ff976346b8da",
+            "id": "b9085500-2c7b-4b5a-a7a0-ff976346b8da",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-28T18:01:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/d7a29151-e163-455b-b12e-113c7e683c09",
+            "id": "d7a29151-e163-455b-b12e-113c7e683c09",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-28T11:13:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/a1e5e107-a32d-45e4-9655-477725d1be6d",
+            "id": "a1e5e107-a32d-45e4-9655-477725d1be6d",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-28T07:20:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/aaa9d16b-0b4a-4042-a731-468a07d63a26",
+            "id": "aaa9d16b-0b4a-4042-a731-468a07d63a26",
+            "wmoCollectiveId": "FXUS64",
+            "issuingOffice": "KOUN",
+            "issuanceTime": "2026-11-28T03:33:00+00:00",
+            "productCode": "AFD",
+            "productName": "Area Forecast Discussion"
+        }
+    ]
+}

@@ -1,0 +1,52 @@
+                                                                 
+NOAA/EPA ULTRAVIOLET INDEX /UVI/ FORECAST                        
+NWS CLIMATE PREDICTION CENTER COLLEGE PARK MD                    
+124 PM EST SAT DEC 5 2026                                        
+                                                                 
+VALID DEC 6 2026 AT SOLAR NOON /APPROXIMATELY NOON               
+LOCAL STANDARD TIME OR 100 PM LOCAL DAYLIGHT TIME/               
+                                                                 
+THE UV INDEX IS CATEGORIZED BY THE WORLD HEALTH ORGANIZATION     
+AS FOLLOWS:                                                      
+           UVI             EXPOSURE LEVEL                        
+           0 1 2              LOW                                
+           3 4 5              MODERATE                           
+           6 7                HIGH                               
+           8 9 10             VERY HIGH                          
+           11 AND GREATER     EXTREME                            
+                                                                 
+FOR HEALTH RELATED ISSUES: WWW.EPA.GOV/SUNSAFETY                 
+FOR TECHNICAL INFORMATION ABOUT THE UV INDEX....                 
+GO TO THE NATIONAL WEATHER SERVICE UV INDEX WEB PAGE:            
+WWW.CPC.NCEP.NOAA.GOV/PRODUCTS/STRATOSPHERE/UV_INDEX             
+                                                                 
+CITY               STATE  UVI       CITY               STATE  UVI
+ALBUQUERQUE          NM     3       LITTLE ROCK          AR     3
+ANCHORAGE            AK     0       LOS ANGELES          CA     3
+ATLANTIC CITY        NJ     1       LOUISVILLE           KY     0
+ATLANTA              GA     2       MEMPHIS              TN     2
+BALTIMORE            MD     1       MIAMI                FL     5
+BILLINGS             MT     1       MILWAUKEE            WI     0
+BISMARCK             ND     1       MINNEAPOLIS          MN     1
+BOISE                ID     1       MOBILE               AL     4
+BOSTON               MA     2       NEW ORLEANS          LA     4
+BUFFALO              NY     1       NEW YORK             NY     1
+BURLINGTON           VT     1       NORFOLK              VA     2
+CHARLESTON           WV     2       OKLAHOMA CITY        OK     2
+CHARLESTON           SC     3       OMAHA                NE     0
+CHEYENNE             WY     2       PHILADELPHIA         PA     1
+CHICAGO              IL     0       PHOENIX              AZ     3
+CLEVELAND            OH     0       PITTSBURGH           PA     1
+CONCORD              NH     1       PORTLAND             ME     1
+DALLAS               TX     3       PORTLAND             OR     1
+DENVER               CO     1       PROVIDENCE           RI     2
+DES MOINES           IA     0       RALEIGH              NC     2
+DETROIT              MI     0       SALT LAKE CITY       UT     2
+DOVER                DE     2       SAN FRANCISCO        CA     2
+HARTFORD             CT     2       SAN JUAN             PR     7
+HONOLULU             HI     6       SEATTLE              WA     1
+HOUSTON              TX     2       SIOUX FALLS          SD     1
+INDIANAPOLIS         IN     0       ST. LOUIS            MO     1
+JACKSON              MS     4       TAMPA                FL     5
+JACKSONVILLE         FL     4       WASHINGTON           DC     1
+LAS VEGAS            NV     2       WICHITA              KS     0

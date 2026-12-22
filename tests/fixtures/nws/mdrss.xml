@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"> 
+  <channel>
+    <title>SPC Mesoscale Discussions</title>
+    <link>https://www.spc.noaa.gov/</link>
+    <description>Storm Prediction Center</description>
+    <language>en-us</language>
+    <copyright>None</copyright>
+    <managingEditor>spc.feedback@noaa.gov (spc.feedback@noaa.gov)</managingEditor>
+    <webMaster>spc.feedback@noaa.gov (spc.feedback@noaa.gov)</webMaster>
+    <pubDate>Fri, 04 Dec 2026 22:38:02 +0000</pubDate>
+    <lastBuildDate>Fri, 04 Dec 2026 22:38:02 +0000</lastBuildDate>
+    <rating>general</rating>
+    <docs>http://validator.w3.org/feed/rss2.html</docs>
+    <ttl>1</ttl>
+    <atom:link href="https://www.spc.noaa.gov/products/spcmdrss.xml" rel="self" type="application/rss+xml" />
+
+    <image>
+      <url>http://weather.gov/images/xml_logo.gif</url>
+      <title>SPC Mesoscale Discussions</title>
+      <link>https://www.spc.noaa.gov/</link>
+    </image> 
+
+      <item>
+        <link>https://www.spc.noaa.gov/products/md/md2488.html</link>
+        <title>SPC MD 2488</title>
+        <description>MD 2488 CONCERNING SEVERE POTENTIAL...WATCH UNLIKELY FOR PARTS OF SOUTHEAST ALABAMA...SOUTHWEST GEORGIA...AND THE CENTRAL FLORIDA PANHANDLE
+        <![CDATA[<br /><a href="https://www.spc.noaa.gov/products/md/md2488.html"><img src="https://www.spc.noaa.gov/products/md/mcd2488.png" border="1" alt="MD 2488 Image" hspace="1" vspace="1" width="815" height="611" align="center" /></a><pre>
+
+Mesoscale Discussion 2488
+NWS Storm Prediction Center Norman OK
+0436 PM CST Fri Dec 04 2026
+
+Areas affected...Parts of southeast Alabama...southwest
+Georgia...and the central Florida Panhandle
+
+Concerning...Severe potential...Watch unlikely 
+
+Valid 042236Z - 050000Z
+
+Probability of Watch Issuance...20 percent
+
+SUMMARY...A brief tornado and locally damaging wind gusts are
+possible for the next couple of hours. A watch is not currently
+expected, though trends are being monitored.
+
+DISCUSSION...Small cells with occasional supercell structure are
+tracking slowly northeastward within a broad north/south-oriented
+confluence zone over the southeast AL/southwest GA border. Regional
+VWP data depicts small clockwise curved hodographs, which combined
+with a moist PBL (lower 70s dewpoints), are supporting a localized
+risk of brief/weak tornadoes and locally damaging wind gusts. This
+threat may persist for another couple of hours before the boundary
+layer nocturnally cools. Given the limited spatial/temporal extent
+of the risk, a watch is not currently expected, though trends are
+being monitored.
+
+..Weinman/Leitman.. 12/04/2026
+
+...Please see www.spc.noaa.gov for graphic product...
+
+ATTN...WFO...FFC...TAE...BMX...
+
+LAT...LON   30848616 31518590 32658577 33158544 33258498 33218459
+            32968422 32438406 31998410 30998435 30568481 30388541
+            30528599 30848616 
+
+MOST PROBABLE PEAK TORNADO INTENSITY...UP TO 90 MPH
+MOST PROBABLE PEAK WIND GUST...UP TO 60 MPH
+
+</pre>
+<a href="https://www.spc.noaa.gov/products/md/md2488.html">Read more</a>
+]]>
+        </description>
+        <pubDate>Fri, 04 Dec 2026 22:37:05 +0000</pubDate>
+        <guid isPermaLink="false">https://www.spc.noaa.gov/products/md/md2488.html/20261204</guid>
+      </item>
+  </channel>
+</rss>

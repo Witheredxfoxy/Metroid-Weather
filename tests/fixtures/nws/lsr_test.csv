@@ -1,0 +1,7 @@
+Time,F_Scale,Location,County,State,Lat,Lon,Comments
+0245,UNK,3 SW El Reno,Canadian,OK,35.50,-97.99,TEST FIXTURE: brief tornado reported by spotter. (OUN)
+Time,Speed,Location,County,State,Lat,Lon,Comments
+0258,65,2 N Piedmont,Canadian,OK,35.67,-97.75,TEST FIXTURE: large tree limbs down. (OUN)
+1250,UNK,2 S Clinton,Hinds,MS,32.32,-90.34,Out of range report. (JAN)
+Time,Size,Location,County,State,Lat,Lon,Comments
+0305,175,1 E Mustang,Canadian,OK,35.38,-97.71,TEST FIXTURE: golf ball hail, 1.75 inch. (OUN)

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Metroid Weather",
+  "version": "5.0.1",
+  "identifier": "com.blake.metroidweather",
+  "build": {
+    "frontendDist": "../../app/src/main/assets"
+  },
+  "app": {
+    "windows": [],
+    "withGlobalTauri": false,
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Blake",
+    "shortDescription": "Metroid Weather",
+    "longDescription": "NOAA weather, radar, alerts and storm forecasts for your location.",
+    "category": "Weather",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false
+      }
+    }
+  }
+}

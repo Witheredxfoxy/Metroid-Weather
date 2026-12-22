@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/g_root" android:layout_width="match_parent" android:layout_height="match_parent">
+<ImageView android:id="@+id/g_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/widget_bg2" android:importantForAccessibility="no" />
+<LinearLayout android:id="@+id/g_box" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:padding="8dp" android:gravity="center">
+<ImageView android:id="@+id/g_icon" android:src="@drawable/ic_w_pcday" android:layout_width="30dp" android:layout_height="30dp" android:scaleType="fitCenter" />
+<LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:paddingLeft="6dp">
+<TextView android:id="@+id/g_temp" android:text="72°" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFD8F2FB" android:textSize="24sp" android:textStyle="bold" />
+<TextView android:id="@+id/g_hl" android:text="75° / 52°" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FF86A8B8" android:textSize="10sp" android:layout_marginTop="1dp" />
+</LinearLayout>
+</LinearLayout>
+<ImageView android:id="@+id/g_deco" android:layout_width="match_parent" android:layout_height="20dp" android:layout_gravity="top" android:scaleType="fitStart" android:visibility="gone" android:importantForAccessibility="no" />
+</FrameLayout>

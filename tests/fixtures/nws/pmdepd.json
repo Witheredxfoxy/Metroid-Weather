@@ -1,0 +1,134 @@
+{
+    "@context": {
+        "@version": "1.1",
+        "@vocab": "https://api.weather.gov/ontology#"
+    },
+    "@graph": [
+        {
+            "@id": "https://api.weather.gov/products/5c97ed9b-7260-47ce-90b6-af062792d817",
+            "id": "5c97ed9b-7260-47ce-90b6-af062792d817",
+            "wmoCollectiveId": "FXUS02",
+            "issuingOffice": "KWBC",
+            "issuanceTime": "2026-12-04T16:43:00+00:00",
+            "productCode": "PMD",
+            "productName": "Prognostic Meteorological Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/1fdf0c39-17af-4711-abd5-b07901ef2305",
+            "id": "1fdf0c39-17af-4711-abd5-b07901ef2305",
+            "wmoCollectiveId": "FXUS02",
+            "issuingOffice": "KWBC",
+            "issuanceTime": "2026-12-04T08:00:00+00:00",
+            "productCode": "PMD",
+            "productName": "Prognostic Meteorological Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/4290dd77-6ee9-4aa1-8339-3af5cff05495",
+            "id": "4290dd77-6ee9-4aa1-8339-3af5cff05495",
+            "wmoCollectiveId": "FXUS02",
+            "issuingOffice": "KWBC",
+            "issuanceTime": "2026-12-03T19:59:00+00:00",
+            "productCode": "PMD",
+            "productName": "Prognostic Meteorological Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/27c0fb16-a0e3-4efa-bc80-76866f1e33b4",
+            "id": "27c0fb16-a0e3-4efa-bc80-76866f1e33b4",
+            "wmoCollectiveId": "FXUS02",
+            "issuingOffice": "KWBC",
+            "issuanceTime": "2026-12-03T07:17:00+00:00",
+            "productCode": "PMD",
+            "productName": "Prognostic Meteorological Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/52d593f1-f806-4c1c-9a3e-5d3c7632c1e8",
+            "id": "52d593f1-f806-4c1c-9a3e-5d3c7632c1e8",
+            "wmoCollectiveId": "FXUS02",
+            "issuingOffice": "KWBC",
+            "issuanceTime": "2026-12-02T20:00:00+00:00",
+            "productCode": "PMD",
+            "productName": "Prognostic Meteorological Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/44aba988-0527-45f3-b62d-a629f5b60023",
+            "id": "44aba988-0527-45f3-b62d-a629f5b60023",
+            "wmoCollectiveId": "FXUS02",
+            "issuingOffice": "KWBC",
+            "issuanceTime": "2026-12-02T07:40:00+00:00",
+            "productCode": "PMD",
+            "productName": "Prognostic Meteorological Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/c9888122-ede1-4f30-a778-01abc749a6e3",
+            "id": "c9888122-ede1-4f30-a778-01abc749a6e3",
+            "wmoCollectiveId": "FXUS02",
+            "issuingOffice": "KWBC",
+            "issuanceTime": "2026-12-01T20:00:00+00:00",
+            "productCode": "PMD",
+            "productName": "Prognostic Meteorological Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/44b73c92-f940-433a-85b7-81f08fdb6239",
+            "id": "44b73c92-f940-433a-85b7-81f08fdb6239",
+            "wmoCollectiveId": "FXUS02",
+            "issuingOffice": "KWBC",
+            "issuanceTime": "2026-12-01T07:59:00+00:00",
+            "productCode": "PMD",
+            "productName": "Prognostic Meteorological Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/cd375d4b-463d-45f2-a160-b8eedd5c6ef3",
+            "id": "cd375d4b-463d-45f2-a160-b8eedd5c6ef3",
+            "wmoCollectiveId": "FXUS02",
+            "issuingOffice": "KWBC",
+            "issuanceTime": "2026-11-30T19:09:00+00:00",
+            "productCode": "PMD",
+            "productName": "Prognostic Meteorological Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/2229dc03-0ab4-4805-99bd-eb0a83143b0e",
+            "id": "2229dc03-0ab4-4805-99bd-eb0a83143b0e",
+            "wmoCollectiveId": "FXUS02",
+            "issuingOffice": "KWBC",
+            "issuanceTime": "2026-11-30T07:34:00+00:00",
+            "productCode": "PMD",
+            "productName": "Prognostic Meteorological Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/e12c4a4a-2e40-49f4-8641-48c0224b57c5",
+            "id": "e12c4a4a-2e40-49f4-8641-48c0224b57c5",
+            "wmoCollectiveId": "FXUS02",
+            "issuingOffice": "KWBC",
+            "issuanceTime": "2026-11-29T18:54:00+00:00",
+            "productCode": "PMD",
+            "productName": "Prognostic Meteorological Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/3c342f27-592b-4445-ba86-f82dedd76841",
+            "id": "3c342f27-592b-4445-ba86-f82dedd76841",
+            "wmoCollectiveId": "FXUS02",
+            "issuingOffice": "KWBC",
+            "issuanceTime": "2026-11-29T07:41:00+00:00",
+            "productCode": "PMD",
+            "productName": "Prognostic Meteorological Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/e1a44170-8a5c-4544-a800-9de3727b8c5e",
+            "id": "e1a44170-8a5c-4544-a800-9de3727b8c5e",
+            "wmoCollectiveId": "FXUS02",
+            "issuingOffice": "KWBC",
+            "issuanceTime": "2026-11-28T18:22:00+00:00",
+            "productCode": "PMD",
+            "productName": "Prognostic Meteorological Discussion"
+        },
+        {
+            "@id": "https://api.weather.gov/products/bcd48f34-27c6-450f-91a5-4ff39186ee37",
+            "id": "bcd48f34-27c6-450f-91a5-4ff39186ee37",
+            "wmoCollectiveId": "FXUS02",
+            "issuingOffice": "KWBC",
+            "issuanceTime": "2026-11-28T07:43:00+00:00",
+            "productCode": "PMD",
+            "productName": "Prognostic Meteorological Discussion"
+        }
+    ]
+}
