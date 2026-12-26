@@ -417,7 +417,7 @@ final class WidgetUI {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         for (int i = 0; i < 13; i++) {
             int k = i + age, lv = s == null || k > 12 ? -1 : s.optInt(k, 0);
-            p.setColor(lv < 0 ? (lk.track & 0x00FFFFFF) | 0x60000000 : lv == 0 ? lk.track : RAINC[Math.min(4, lv)]);
+            p.setColor(lv < 0 ? (lk.line & 0x00FFFFFF) | 0x60000000 : lv == 0 ? lk.line : RAINC[Math.min(4, lv)]);
             float x = i * (cw + gap);
             cv.drawRoundRect(new RectF(x, 0, x + cw, h), 2 * dp, 2 * dp, p);
         }

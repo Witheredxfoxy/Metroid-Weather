@@ -2264,7 +2264,7 @@ function colorPanel() {
   if (PREFS.theme === 'hc') return '';
   const cur = THM[PREFS.color] ? PREFS.color : 'auto', light = document.documentElement.classList.contains('light'), nx = thmNext();
   const sw = (k, t, n) => { const v = thmVars(k, light); return `<button class="thm${cur === t ? ' on' : ''}" data-act="look" data-k="col" data-t="${t}" aria-pressed="${cur === t}"><i style="background:${v.bg};border-color:${v.line}"><u style="background:${v.rib === 'none' ? v.cy : v.rib}"></u><svg viewBox="0 0 64 64" style="color:${v.cy};--hero:${v.bg}" aria-hidden="true">${MOTIF[k] || '<circle cx="32" cy="32" r="15" fill="currentColor"/>'}</svg></i><span>${esc(n)}</span></button>`; };
-  return spanel('Color theme', sbody(`<div class="thms">${sw(thmDay(), 'auto', 'Auto')}${Object.keys(THM).map(k => sw(k, k, THM[k].n)).join('')}</div>`), `Auto follows the seasons and holidays: ${THM[thmDay()].n} now${nx ? `, then ${THM[nx.k].n} on ${fMD.format(nx.t)}` : ''}. Warning colors and the radar map stay the same in every theme.`);
+  return spanel('Color theme', sbody(`<div class="thms">${sw(thmDay(), 'auto', 'Auto')}${Object.keys(THM).map(k => sw(k, k, THM[k].n)).join('')}</div>`), `Auto follows the seasons and holidays: ${THM[thmDay()].n} now${nx ? `, then ${THM[nx.k].n} on ${fMD.format(nx.t)}` : ''}. ${DESK ? '' : 'Home-screen widgets use the same theme. '}Warning colors and the radar map stay the same in every theme.`);
 }
 function lookPanel() {
   const u = U(), seg = (k, cur, opts) => sseg(k, cur, opts, 'look');

@@ -66,7 +66,11 @@ async def main():
         ok(len(n1) > 0 and all(x.startswith('true') for x in n1) and n1 != n0, f'3 hours ahead: forecast temperatures and wind at the stations, not the current ones ({n1[:2]})')
         ok('onset NOT IN' in h1 and float(v1) == 0, f'an advisory that starts later is not shown yet, and live velocity is hidden: {h1[h1.find("onset"):][:70]}')
         await page.evaluate(go, 8); await page.wait_for_timeout(1500); n2 = await ev(obs); h2 = await ev(haz); ok(n2 != n1 and 'ends NOT IN' in h2 and 'onset NOT IN' not in h2, '9 hours ahead: they change again, and the advisory that ended is gone')
-        NOMADS_DOWN[0] = 1; await page.evaluate(go, 12); await page.wait_for_timeout(1200); n3 = await ev(obs); m = await ev("document.getElementById('mmsg').innerText"); ok(n3 == [] and "didn't load" in m, f'an hour that will not load shows no numbers from another hour: {m}')
+        NOMADS_DOWN[0] = 1; t0 = time.time(); await page.evaluate(go, 12); await page.wait_for_timeout(400); n3 = await ev(obs)
+        # the request waits its turn in the NOAA queue (one a second or so), so give the message time
+        try: await page.wait_for_function("document.getElementById('mmsg').innerText.includes(\"didn't load\")", timeout=20000)
+        except Exception: pass
+        m = await ev("document.getElementById('mmsg').innerText"); ok(n3 == [] and await ev(obs) == [] and "didn't load" in m, f'an hour that will not load shows no numbers from another hour, while loading or after: {m.strip()} ({time.time() - t0:.1f} s)')
         NOMADS_DOWN[0] = 0; await ev("(() => { const P = App.dbg().PREFS; P.mo = {}; App.dbg().TL.t = 0; App.dbg().rerender(); })()"); await page.wait_for_timeout(1500); ok(await ev("document.querySelectorAll('.obsm').length") == 0 and await ev("!document.querySelector('.leaflet-phaz-pane img')"), 'switched off again')
         await click('.rq', 400); t = await ev("document.getElementById('mhelp').innerText"); ok('How to read the map' in t and 'Tornado warning' in t and 'not a warning' in t, '? opens the explanation')
         await click('.rscrim', 300); ok(await ev("document.getElementById('mhelp').hidden"), 'a tap beside it closes it')
@@ -124,7 +128,7 @@ async def main():
         bars = [c[1] for c in calls if c[0] == 'setBars']; ok(len(bars) >= 2 and bars[-1][0] == '#16212b' and bars[-2][0] != '#16212b', f'the phone bars match the page, and the map on Radar: {bars[-2:]}')
         # the widgets get the same colors, and the dates for the next year
         L = json.loads([c[1][0] for c in calls if c[0] == 'setLook'][-1]); ok(L['cal'] == [[0, 'halloween']] and list(L['pal']) == ['halloween'] and L['pal']['halloween']['d'][6] == '#c4bbe6' and L['th'] == 'dark', 'a picked theme goes to the widgets')
-        t0 = time.time(); await ev("App.dbg().PREFS.color = 'auto'"); L = await ev("App.dbg().lookPal()"); on = lambda d: [k for n, k in L['cal'] if n <= int(d.replace('-', ''))][-1]
+        await ev("App.dbg().PREFS.color = 'auto'"); L = await ev("App.dbg().lookPal()"); on = lambda d: [k for n, k in L['cal'] if n <= int(d.replace('-', ''))][-1]
         bad = {d: (k, on(d)) for d, k in days.items() if int(d.replace('-', '')) >= L['cal'][0][0] and on(d) != k and d < '2027-12'}; ok(not bad and len(L['cal']) > 12 and set(k for _, k in L['cal']) == set(L['pal']), f'widgets know every theme change for the next year ({len(L["cal"])}) {bad}')
         chk('no page errors', not real_errors(errs), real_errors(errs)[:6])
         await b.close(); chk.done()
