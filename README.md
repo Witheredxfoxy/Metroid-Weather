@@ -17,6 +17,14 @@ Pick the **location** on first launch, or any time by tapping the place name on 
 
 **Settings → What shows** has a switch for every card, each reading on Now, and each part of the Storms and Alerts tabs. NWS warnings have no switch. **Simple layout** is how a new install starts: horoscopes, the confidence table, the readiness score, shortcut buttons, and moving weather effects and decorations are off until switched on.
 
+**New in 5.2: a cleaner app.**
+- Safety: active NWS warnings are the first thing on Now and have no off switch. Between about 11:45 PM and 6 AM the app keeps the SPC outlook for that night (from SPC's archive); before, the new day's outlook had already replaced it.
+- The radar is a page of its own, with explanations and the NWS loop behind a **?** in the corner.
+- Nothing shown twice, and several cards appear only when they have something to show.
+- Settings → What shows: a switch for every card, reading and extra.
+- One plain typeface, flat cards, explanations behind the **?** on each card. Moving effects, decorations, horoscopes, the confidence table, the readiness score and shortcut buttons start switched off; widgets keep their look.
+- A new version is published only after every automatic test passes.
+
 **New in 5.1: a whole new radar.** One screen-filling map replaces Live, Next 48 h and Last hour.
 - A layer list with radar, temperature, feels like, rain total, clouds, satellite, wind, gusts, storm fuel, humidity, air pressure, snow depth and smoke, and a day and hour strip from the past hour to 48 hours ahead.
 - Circles on rotating storms (NOAA MRMS low-level rotation, checked against NOAA's tracked storms), and dashed circles in forecast hours where the HRRR model makes storms rotate.

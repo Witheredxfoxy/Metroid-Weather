@@ -2276,6 +2276,15 @@ function setUpdate() {
 }
 /* ---------- 4.5: What's new, every version in short (newest first) ---------- */
 const CHANGES = [
+  { v: '5.2', d: 'Dec 2026', t: 'A cleaner app', i: [
+    'Safety: active NWS warnings are now the first thing on Now, and nothing can switch them off.',
+    'Safety: from about 11:45 PM to 6 AM the app had no SPC outlook for storms that same night. It now keeps tonight\'s outlook until 6 AM.',
+    'The radar is a page of its own. Tap ? in the corner for what the symbols mean, and for the NWS radar loop.',
+    'Nothing shown twice. Next hour, live storms, storm reports, Metroid discussions and days 3 to 5 appear only when there is something to show.',
+    'New: Settings, What shows. A switch for every card, each reading on Now and each part of the Storms and Alerts tabs, plus Simple layout and Show everything.',
+    'A plainer look: one typeface, flat cards, and strong color mostly for warnings. Explanations open from the ? on each card.',
+    'Off until you switch them on: horoscopes, the confidence table, the readiness score, shortcut buttons, moving weather effects and decorations. Widgets keep the look they had.',
+  ] },
   { v: '5.1', d: 'Dec 2026', t: 'A whole new radar', i: [
     'One big map replaces Live, Next 48 h and Last hour. It fills the screen, with a full-screen button. Swipe the day and hour strip to go back an hour or ahead 48 hours, or press play.',
     'Tap the round button at the bottom left for 13 layers: radar, temperature, feels like, rain total, clouds, satellite, wind, gusts, storm fuel, humidity, air pressure, snow depth and smoke. All of it is NOAA data.',
