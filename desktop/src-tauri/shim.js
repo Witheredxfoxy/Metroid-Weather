@@ -6,7 +6,7 @@
   const MW = window.__MW || { v: '', c: 0 };
   const inv = (cmd, args) => { try { return window.__TAURI_INTERNALS__.invoke(cmd, args || {}); } catch (e) { return Promise.reject(e); } };
   const KEY = 'mwDesk';
-  const HZK = ['lv_warn', 'lv_watch', 'lv_adv', 'lv_other', 'cat_severe', 'cat_flood', 'cat_winter', 'cat_temp', 'cat_wind', 'cat_fire', 'cat_air', 'cat_tropical', 'cat_other'];
+  const HZK = ['lv_warn', 'lv_watch', 'lv_adv', 'lv_other', 'cat_severe', 'cat_flood', 'cat_winter', 'cat_temp', 'cat_wind', 'cat_fire', 'cat_air', 'cat_tropical', 'cat_other', 'endOn'];
   const DEF = { bg: true, snooze: 0, alarm: true, autoUpdate: true, tray: true, autostart: false, ts: 100, loc: null };
   HZK.forEach(k => { DEF[k] = true; });
   let P;
@@ -114,6 +114,7 @@
     snoozeUntil() { return +P.snooze > nowNum() ? +P.snooze : 0; },
     snooze(min) { P.snooze = +min > 0 ? nowNum() + min * 6e4 : 0; save(); },
     push(id, title, text) { notify(title, text); },
+    pushEnded(id, title, text) { notify(title, text); },
     checkNow() { inv('check_now').catch(() => {}); },
     /* tornado alarm */
     canFullScreen() { return true; },

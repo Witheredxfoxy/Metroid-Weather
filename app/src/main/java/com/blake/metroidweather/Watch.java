@@ -17,7 +17,7 @@ import java.util.Set;
 
 /**
  * 4.4: places you watch (family, work, a second home). After each background check, watches and warnings
- * for up to 5 extra places notify once each (again only if upgraded), and come down when they end.
+ * for up to 5 extra places notify once each (again only if upgraded), and say so when they end (5.4, see Ended).
  * No tornado alarm, speech or Storm mode for these places: those stay with the main location.
  */
 final class Watch {
@@ -94,8 +94,11 @@ final class Watch {
                     live.add(key);
                     JSONObject prev = state.optJSONObject(key);
                     int was = prev == null ? 0 : prev.optInt("lv", 0), nid = ("watch:" + key).hashCode();
-                    state.put(key, new JSONObject().put("lv", Math.max(was, lv)).put("nid", nid).put("t", now));
-                    if (lv <= was || !AlertTypes.wants(c, ev)) continue;
+                    boolean told = prev != null && prev.optBoolean("told"), tell = lv > was && AlertTypes.wants(c, ev);
+                    JSONObject st = new JSONObject().put("lv", Math.max(was, lv)).put("nid", nid).put("t", now).put("ev", ev).put("k", Events.kind(p)).put("pl", name).put("told", told || tell);
+                    Ended.track(st, p, w.put("same", ""), false);
+                    state.put(key, st);
+                    if (!tell) continue;
                     String until = ends > 0 ? " until " + Notifier.hm(c).format(new Date(ends)) : "";
                     String head = p.optString("headline", p.optString("areaDesc", ""));
                     String msg = ev + " for " + name + until + "." + (lv >= 3 ? " Please take shelter if you're there." : " Keep an eye on the weather.");
@@ -118,9 +121,46 @@ final class Watch {
             JSONObject s = state.optJSONObject(k);
             int nid = s == null ? 0 : s.optInt("nid", 0);
             if (nm != null && nid != 0 && showing.contains(nid)) nm.cancel(nid);
+            try {
+                if (s != null && !ended(c, k, s, state, places, main, live, now)) continue;
+            } catch (Exception ignored) {
+            }
             state.remove(k);
         }
         pr.edit().putString("wstate", state.toString()).apply();
+    }
+
+    /** Say a place's watch or warning is over, after the same second look as your own. False: not sure yet, ask again next check. */
+    private static boolean ended(Context c, String key, JSONObject s, JSONObject state, JSONArray places, JSONObject main, Set<String> live, long now) throws Exception {
+        String name = s.optString("pl", ""), ev = s.optString("ev", ""), ek = key.substring(key.indexOf('|') + 1);
+        boolean still = false;
+        for (int i = 0; i < places.length(); i++) {
+            JSONObject w = places.optJSONObject(i);
+            still |= w != null && name.equals(w.optString("n", "Place")) && Math.abs(w.optDouble("lat") - s.optDouble("la")) < 0.01 && Math.abs(w.optDouble("lon") - s.optDouble("lo")) < 0.01;
+        }
+        if (!still || !s.optBoolean("told") || !Ended.on(c) || !AlertTypes.wants(c, ev) || main.has(ek)) return true;
+        java.text.SimpleDateFormat f = Notifier.hm(c);
+        List<String> others = new ArrayList<>();
+        for (String k : live) {
+            JSONObject o = state.optJSONObject(k);
+            if (o == null || !name.equals(o.optString("pl"))) continue;
+            if (o.optString("k").equals(s.optString("k")) || AlertJob.alarmWorthy(o.optString("ev"))) return true;
+            long e = o.optLong("end", 0);
+            others.add(o.optString("ev") + (e > 0 && !o.optBoolean("open") ? " until " + Ended.when(f, e, now) : ""));
+        }
+        if (!s.has("g")) s.put("g", now);
+        long[] v = Ended.look(ek, s, new JSONObject().put("lat", s.optDouble("la")).put("lon", s.optDouble("lo")));
+        long end = s.optLong("end", 0), gone = now - s.optLong("g");
+        boolean time = end > 0 && now >= end;
+        if (gone > 3 * 3_600_000L) return true;
+        if (v[0] == Ended.UNKNOWN && (!time || s.optBoolean("open") || now - end < 600_000L)) return false;
+        if (v[0] == Ended.STILL && gone < 1_800_000L) return false;
+        if (v[0] == Ended.ENDED && time && s.optBoolean("open") && gone < 3_600_000L) return false;
+        String[] t = Ended.words(ev, name, v[0] == Ended.STILL || v[0] == Ended.OUTSIDE ? Ended.OUTSIDE : Ended.ENDED, end, v[1], time, false, others, f);
+        // "Check the radar" is advice for you, not for a place across the state.
+        String text = t[1].replace(" Check the radar before you head out.", "").replace(" Stay inside for now.", "");
+        Notifier.ended(c, s.optInt("nid"), t[0], text, t[0] + ". " + text + " (NWS, via Metroid Weather)", t[0].replace(" · ", " for ") + ". " + text, s.optInt("lv") < 3 && Notifier.snoozed(c));
+        return true;
     }
 
     /** A place whose check failed keeps what it had, so a network blip doesn't clear its notifications. */

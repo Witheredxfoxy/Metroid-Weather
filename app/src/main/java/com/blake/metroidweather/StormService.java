@@ -70,6 +70,7 @@ public class StormService extends Service {
             try {
                 AlertJob.check(getApplicationContext());
                 lastCheck = System.currentTimeMillis();
+                Ended.run(getApplicationContext());
             } catch (Exception ignored) {
             }
             try {

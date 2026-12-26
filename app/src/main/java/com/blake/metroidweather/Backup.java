@@ -22,7 +22,7 @@ final class Backup {
     }
 
     private static final Set<String> KEYS = new HashSet<>(Arrays.asList(
-            "alarm", "alarmKey", "auroraOn", "autoKinds", "autoStorm", "autoUpdate", "bg", "countdown", "follow",
+            "alarm", "alarmKey", "auroraOn", "autoKinds", "autoStorm", "autoUpdate", "bg", "countdown", "endOn", "follow",
             "frzMin", "frzOn", "gustMin", "gustOn", "hailMin", "hailOn", "heatMin", "heatOn", "look", "ltgClear", "ltgOn",
             "mdOn", "morning", "notifyAll", "place", "qFrom", "qOn", "qTo", "rainAlerts", "setupDone", "speak",
             "speakCarOnly", "speakSilent", "stormFast", "swingMin", "swingOn", "tempBar", "textScale", "u24", "uT", "uW",

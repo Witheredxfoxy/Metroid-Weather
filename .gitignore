@@ -12,4 +12,6 @@ desktop/src-tauri/gen/
 # Test downloads and screenshots
 tests/.cache/
 tests/out/
+tests/ended/target/
+tests/ended/Cargo.lock
 __pycache__/

@@ -409,6 +409,18 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** The "it ended" notice, for the test button: same sound, and spoken when spoken alerts are on. */
+        @JavascriptInterface
+        public void pushEnded(String key, String title, String text, final String say) {
+            try {
+                final Context app = getApplicationContext();
+                Notifier.ended(app, key.hashCode(), title, text, title + ". " + text, null, false);
+                if (say != null && !say.isEmpty()) new Thread(() -> Speaker.say(app, say, Speaker.WARNING, false)).start();
+            } catch (Exception e) {
+                MetroidApp.record(MainActivity.this, "notification", e);
+            }
+        }
+
         @JavascriptInterface
         public void vibrate() {
             Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
@@ -431,6 +443,7 @@ public class MainActivity extends Activity {
                 try {
                     JSONArray out = AlertJob.process(app, new JSONArray(json), Loc.active(app));
                     js("window.App&&App.notified&&App.notified(" + out.toString() + ")");
+                    if (Ended.anyWaiting(app)) Ended.run(app);
                 } catch (Exception e) {
                     MetroidApp.record(app, "alert check", e);
                 }
@@ -985,6 +998,7 @@ public class MainActivity extends Activity {
                 o.put("auroraOn", p.getBoolean("auroraOn", true));
                 o.put("notifyAll", p.getBoolean("notifyAll", false));
                 o.put("autoStorm", p.getBoolean("autoStorm", true));
+                o.put("endOn", p.getBoolean("endOn", true));
                 o.put("autoKinds", p.getString("autoKinds", "svr"));
                 o.put("speak", p.getString("speak", "warn"));
                 o.put("speakCarOnly", p.getBoolean("speakCarOnly", false));
@@ -1017,7 +1031,7 @@ public class MainActivity extends Activity {
             }
             switch (key) {
                 case "hailOn": case "windOn": case "mdOn": case "ltgOn": case "notifyAll": case "autoStorm": case "speakCarOnly": case "speakSilent": case "autoUpdate": case "rainAlerts":
-                case "frzOn": case "gustOn": case "heatOn": case "swingOn": case "qOn": case "ltgClear": case "auroraOn":
+                case "frzOn": case "gustOn": case "heatOn": case "swingOn": case "qOn": case "ltgClear": case "auroraOn": case "endOn":
                     e.putBoolean(key, "true".equals(value));
                     break;
                 case "tempBar":
@@ -1105,6 +1119,7 @@ public class MainActivity extends Activity {
                 try {
                     AlertJob.prefs(app).edit().putLong("mdAt", 0).putLong("ltgAt", 0).apply();
                     AlertJob.check(app);
+                    Ended.run(app);
                 } catch (Exception e) {
                     MetroidApp.record(app, "check now", e);
                 }

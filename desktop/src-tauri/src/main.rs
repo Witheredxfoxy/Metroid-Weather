@@ -3,6 +3,8 @@
 // and a background alert check that keeps running while the window is hidden.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod ended;
+
 use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -50,6 +52,8 @@ impl Default for Prefs {
 struct Shared {
     prefs: Mutex<Prefs>,
     seen: Mutex<HashMap<String, i64>>,
+    /// Alerts here by event number, to tell when one ends.
+    events: Mutex<HashMap<String, ended::Ev>>,
     wake: tokio::sync::Notify,
     http: reqwest::Client,
     dir: PathBuf,
@@ -308,8 +312,11 @@ fn handle_alerts(app: &AppHandle, p: &Prefs, body: &serde_json::Value) -> usize 
     let on = |k: String| p.kinds.get(&k).copied().unwrap_or(true);
     let mut fire: Vec<(String, String, bool)> = Vec::new();
     let mut n = 0;
+    // Events a pop-up has announced, so their end gets one too.
+    let mut told: Vec<String> = Vec::new();
     {
         let mut seen = st.seen.lock().unwrap();
+        let mut events = st.events.lock().unwrap();
         for f in body["features"].as_array().map(|a| a.as_slice()).unwrap_or(&[]) {
             let q = &f["properties"];
             let s = |k: &str| q[k].as_str().unwrap_or("").to_string();
@@ -318,7 +325,18 @@ fn handle_alerts(app: &AppHandle, p: &Prefs, body: &serde_json::Value) -> usize 
             }
             n += 1;
             let id = s("id");
-            if id.is_empty() || seen.contains_key(&id) {
+            let ev = s("event");
+            let always = alarm_worthy(&ev);
+            let lv = level(&ev);
+            let want = always || (on(format!("lv_{lv}")) && on(format!("cat_{}", category(&ev))));
+            let key = ended::key(q);
+            // We said it was over and it's back: pop up again.
+            let back = ended::came_back(&events, q);
+            if id.is_empty() || (seen.contains_key(&id) && !back) {
+                // Already announced by the version before this one.
+                if want && !events.contains_key(&key) {
+                    told.push(key);
+                }
                 continue;
             }
             let update = q["references"]
@@ -326,13 +344,7 @@ fn handle_alerts(app: &AppHandle, p: &Prefs, body: &serde_json::Value) -> usize 
                 .map(|a| a.iter().any(|r| r["identifier"].as_str().map_or(false, |x| seen.contains_key(x))))
                 .unwrap_or(false);
             seen.insert(id, now);
-            if update {
-                continue;
-            }
-            let ev = s("event");
-            let always = alarm_worthy(&ev);
-            let lv = level(&ev);
-            if !always && !(on(format!("lv_{lv}")) && on(format!("cat_{}", category(&ev)))) {
+            if (update && !back) || !want {
                 continue;
             }
             if snoozed && lv != "warn" {
@@ -340,7 +352,11 @@ fn handle_alerts(app: &AppHandle, p: &Prefs, body: &serde_json::Value) -> usize 
             }
             let head = q["parameters"]["NWSheadline"][0].as_str().map(String::from).unwrap_or_else(|| s("headline"));
             fire.push((ev, head, always));
+            told.push(key);
         }
+        let feats = body["features"].as_array().map(|a| a.as_slice()).unwrap_or(&[]);
+        ended::track(&mut events, feats, &told, p.lat, p.lon, now);
+        store(&st.dir, "events.json", &*events);
         seen.retain(|_, t| now - *t < 4 * 86_400_000);
         store(&st.dir, "seen.json", &*seen);
     }
@@ -357,6 +373,58 @@ fn handle_alerts(app: &AppHandle, p: &Prefs, body: &serde_json::Value) -> usize 
         }
     }
     n
+}
+
+/// After a good check: announce watches and warnings that are over, once a second NWS request agrees.
+async fn say_ended(app: &AppHandle, p: &Prefs) {
+    let st = app.state::<Shared>();
+    let now = now_ms();
+    let on = p.kinds.get("endOn").copied().unwrap_or(true);
+    let due: Vec<(String, ended::Ev)> = {
+        let mut m = st.events.lock().unwrap();
+        let keys: Vec<String> = m.iter().filter(|(_, e)| ended::waiting(e)).map(|x| x.0.clone()).collect();
+        let mut out = Vec::new();
+        for k in keys {
+            let quiet = !on || ended::hush(&m, &k, p.lat, p.lon, now, alarm_worthy);
+            if let Some(e) = m.get_mut(&k) {
+                if quiet || (p.snooze as i64 > now && e.lv < 3) {
+                    e.done = true;
+                } else {
+                    out.push((k, e.clone()));
+                }
+            }
+        }
+        store(&st.dir, "events.json", &*m);
+        out
+    };
+    for (k, e) in due {
+        let mut look = ended::Look::Unknown;
+        if let Some(u) = ended::url(&e) {
+            if let Ok(r) = st.http.get(&u).header(reqwest::header::ACCEPT, "application/geo+json").timeout(Duration::from_secs(30)).send().await {
+                if r.status().is_success() {
+                    if let Some(v) = r.text().await.ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()) {
+                        if let Some(f) = v["features"].as_array() {
+                            look = ended::look(f, &k, p.lat, p.lon, now);
+                        }
+                    }
+                }
+            }
+        }
+        let said = {
+            let mut m = st.events.lock().unwrap();
+            let w = ended::words(&m, &k, &p.name, look, now, &|t| ended::clock(t, e.off, now));
+            if w.is_some() {
+                if let Some(x) = m.get_mut(&k) {
+                    x.done = true;
+                }
+                store(&st.dir, "events.json", &*m);
+            }
+            w
+        };
+        if let Some((title, body)) = said {
+            toast(app, &title, &clip(&body, 300));
+        }
+    }
 }
 
 async fn poll_once(app: &AppHandle) {
@@ -389,6 +457,9 @@ async fn poll_once(app: &AppHandle) {
         Err(e) => serde_json::json!({ "at": now_ms(), "err": e }),
     };
     eval_main(app, &format!("window.__mwPoll&&window.__mwPoll({status})"));
+    if out.is_ok() {
+        say_ended(app, &p).await;
+    }
 }
 
 fn start_poller(app: AppHandle) {
@@ -422,6 +493,7 @@ fn main() {
             app.manage(Shared {
                 prefs: Mutex::new(load(&dir, "prefs.json")),
                 seen: Mutex::new(load(&dir, "seen.json")),
+                events: Mutex::new(load(&dir, "events.json")),
                 wake: tokio::sync::Notify::new(),
                 http,
                 dir,

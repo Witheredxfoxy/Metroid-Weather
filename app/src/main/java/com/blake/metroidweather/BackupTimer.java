@@ -23,13 +23,16 @@ public class BackupTimer extends BroadcastReceiver {
                 am.cancel(pi);
                 return;
             }
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + EVERY, pi);
+            // Every 10 minutes, or right after a watch or warning is set to end so you hear about it on time.
+            long now = System.currentTimeMillis(), at = now + EVERY, end = Ended.next(c, now);
+            if (end > 0) at = Math.min(at, end + 45_000L);
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
         } catch (Exception ignored) {
         }
     }
 
     static boolean active(Context c) {
-        return AlertJob.prefs(c).getInt("metroLv", 0) >= 2 || Watch.active(c);
+        return AlertJob.prefs(c).getInt("metroLv", 0) >= 2 || Watch.active(c) || Ended.anyWaiting(c);
     }
 
     @Override
@@ -38,7 +41,9 @@ public class BackupTimer extends BroadcastReceiver {
         final PendingResult done = goAsync();
         new Thread(() -> {
             try {
-                if (System.currentTimeMillis() - AlertJob.prefs(c).getLong("checkAt", 0) > 8 * 60_000L) AlertJob.check(c);
+                long last = AlertJob.prefs(c).getLong("checkAt", 0), now = System.currentTimeMillis(), end = Ended.next(c, last);
+                if (now - last > 8 * 60_000L || (end > 0 && end <= now) || Ended.anyWaiting(c)) AlertJob.check(c);
+                Ended.run(c);
             } catch (Exception ignored) {
             }
             try {

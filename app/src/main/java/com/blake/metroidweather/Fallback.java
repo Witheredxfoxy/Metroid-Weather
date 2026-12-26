@@ -61,7 +61,7 @@ final class Fallback {
             if (lv < 3 || !(alarm || AlertTypes.wants(c, ev))) continue;
             String ph = a.optString("phenom") + ".W", key = ph + "." + a.optLong("issuance");
             if (st.has(key)) continue;
-            st.put(key, new JSONObject().put("ph", ph).put("ends", ends).put("t", now));
+            st.put(key, new JSONObject().put("ph", ph).put("ends", ends).put("t", now).put("ev", ev).put("nid", ("fb:" + key).hashCode()));
             String until = ends > 0 ? " until " + Notifier.hm(c).format(new Date(ends)) : "";
             if (alarm && p.getBoolean("alarm", true)) {
                 p.edit().putString("alarmKey", "fb:" + key).apply();

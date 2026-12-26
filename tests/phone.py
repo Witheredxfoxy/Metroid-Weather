@@ -130,6 +130,10 @@ async def main():
         L = json.loads([c[1][0] for c in calls if c[0] == 'setLook'][-1]); ok(L['cal'] == [[0, 'halloween']] and list(L['pal']) == ['halloween'] and L['pal']['halloween']['d'][6] == '#c4bbe6' and L['th'] == 'dark', 'a picked theme goes to the widgets')
         await ev("App.dbg().PREFS.color = 'auto'"); L = await ev("App.dbg().lookPal()"); on = lambda d: [k for n, k in L['cal'] if n <= int(d.replace('-', ''))][-1]
         bad = {d: (k, on(d)) for d, k in days.items() if int(d.replace('-', '')) >= L['cal'][0][0] and on(d) != k and d < '2027-12'}; ok(not bad and len(L['cal']) > 12 and set(k for _, k in L['cal']) == set(L['pal']), f'widgets know every theme change for the next year ({len(L["cal"])}) {bad}')
+        # 11. a watch or warning that ends says so: the switch, its explanation and the test button
+        await ev("App.go('settings')"); await click('[data-act="sset"][data-t="notif"]', 500); tx = await ev("document.getElementById('main').innerText"); sw = await ev("(()=>{const i=document.querySelector('input[data-hz=\"endOn\"]'); return i && i.checked})()")
+        ok(sw is True and 'Say when a watch or warning ends' in tx and 'It is not an all clear' in tx, 'saying when a warning ends is on, with its limits explained')
+        await click('[data-act="testend"]', 300); t = [c[1] for c in calls if c[0] == 'pushEnded']; ok(len(t) == 1 and t[0][1].startswith('TEST: ') and 'This is a test' in t[0][3], f'the test notice says TEST {t}')
         chk('no page errors', not real_errors(errs), real_errors(errs)[:6])
         await b.close(); chk.done()
 asyncio.run(main())
