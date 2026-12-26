@@ -15,6 +15,12 @@ Five tabs refresh on their own while the app is open:
 
 Pick the **location** on first launch, or any time by tapping the place name on the Briefing: **Current location** (the phone's GPS) or **City or ZIP** (any U.S. place, with recent searches as shortcuts). The briefing includes a **Ground and freeze report** with freeze hours, estimated ground temperatures, frost and bridge-icing risk. The app opens instantly with its last saved data, then updates.
 
+**New in 5.1: a whole new radar.** One screen-filling map replaces Live, Next 48 h and Last hour.
+- A layer list with radar, temperature, feels like, rain total, clouds, satellite, wind, gusts, storm fuel, humidity, air pressure, snow depth and smoke, and a day and hour strip from the past hour to 48 hours ahead.
+- Circles on rotating storms (NOAA MRMS low-level rotation, checked against NOAA's tracked storms), and dashed circles in forecast hours where the HRRR model makes storms rotate.
+- Storm odds in words, lightning as small bolts and SPC risk as outlines, so nothing covers the storm. NWS warnings stay on top of every layer.
+- Overlay choices start fresh, and radar that stops updating says how old it is.
+
 **New in 5.0.2: safer storm times and odds.** Every prediction was checked against NOAA's raw files and past Oklahoma storms.
 - Arrival times use a storm's front edge and how far it really moved. They ran about 13 minutes late before.
 - Severe odds for today and tomorrow include how often each SPC risk level brought severe storms to your spot. They ran too low before, and they never go below SPC's own number.

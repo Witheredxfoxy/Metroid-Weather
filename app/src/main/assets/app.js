@@ -1638,7 +1638,7 @@ function mNone(g, lay, B, st) { const q = MNONE[lay]; if (!q || TL.play) return 
 /* Shows the chosen time: draws at once if it is loaded, otherwise says so and draws when it arrives */
 async function mSync() {
   if (!MAP || !MAP.getSize().x) return; if (!MB) mBox();
-  const S = tlStops(), i = tlCur(S), st = S[i], lay = mLay(), n = ++MSEQ, B = MB; tlUI(S, i);
+  const S = tlStops(), i = tlCur(S), st = S[i], lay = mLay(), n = ++MSEQ, B = MB; clearTimeout(TL.rt); tlUI(S, i);
   mOver(st); boltDraw(st);
   if (MF[lay].tile) { MCUR = null; MCV.getContext('2d').clearRect(0, 0, MCV.width, MCV.height); mMsg(''); townDraw(); flowStart(); return true; }
   const slow = setTimeout(() => { if (n === MSEQ) mMsg(st.k === 'f' ? `Loading ${fHM(st.t)}…` : 'Loading…', 1); }, 350);
@@ -1647,7 +1647,10 @@ async function mSync() {
     MCUR = { st, lay, g }; MCV.place(1); mPaint(MCV, g, lay); mMsg(mNone(g, lay, B, st)); tlUI(S, i); townDraw(); flowStart(); rotDraw(st);
     if (!TL.play && st.k === 'f') { const nx = S[i + 1]; if (nx) mLoad(lay, nx, B).catch(() => {}); } // the next hour is ready when the finger gets there
     return true;
-  } catch (e) { clearTimeout(slow); if (n === MSEQ) mMsg(nmPaused() && st.k === 'f' ? nmMsg() + '.' : /Wi-Fi|not out|^Zoom/.test(e.message) ? e.message + '.' : `This map didn't load (${e.message}). Trying again shortly.`, 1); return false; }
+  } catch (e) {
+    clearTimeout(slow); if (n !== MSEQ) return false; const own = /Wi-Fi|not out|^Zoom/.test(e.message), off = /^HTTP (0|-1)$|timeout|fetch|network|resolve host|unreachable/i.test(e.message);
+    mMsg(nmPaused() && st.k === 'f' ? nmMsg() + '.' : own ? e.message + '.' : off ? 'No connection to NOAA. Trying again every 15 seconds.' : `This map didn't load (${e.message}). Trying again every 15 seconds.`, 1);
+    if (!own) TL.rt = setTimeout(() => { if (mapOpen() && !TL.play) mSync(); }, 15e3); return false; }
 }
 /* ---------- the day and hour strip: swipe it, the time in the middle is the one on the map ---------- */
 const HRW = 64, TLS = { k: '', S: [], want: 0, user: 0, hand: 0, to: 0 };
@@ -1656,7 +1659,8 @@ function tlUI(S, i) {
   const st = S[i], now = Date.now(), lay = mLay(), F = MF[lay], g = MCUR && MCUR.st.t === st.t && MCUR.lay === lay ? MCUR.g : null, rt = g && g.src === 'radar' ? g.t : 0, hrs = Math.round((st.t - now) / 36e5);
   sl.max = S.length - 1; sl.value = i; MWRAP.classList.toggle('fut', st.k === 'f');
   const lb = st.k === 'n' ? 'Now' : st.k === 'p' ? tm(rt || st.t) : `${dayKey(st.t) === dayKey(now) ? 'Today' : fD.format(st.t)} ${fHM(st.t)}`, src = g ? g.src : '';
-  const sb = F.tile ? 'NOAA GOES, latest' : st.k === 'n' ? (lay === 'radar' ? (rt ? `Live, ${tm(rt)}` : 'Live') : `Now, ${src || 'HRRR'} model`) : st.k === 'p' ? `${Math.max(1, Math.round((now - (rt || st.t)) / 6e4))} min ago` : `Forecast, ${hrs < 1 ? 'under 1 h' : `${hrs} h ahead`}${src ? ', ' + src : ''}`;
+  const sb = F.tile ? 'NOAA GOES, latest' : st.k === 'n' ? (lay === 'radar' ? (rt ? (now - rt > 12 * 6e4 ? `Not live: ${Math.round((now - rt) / 6e4)} min old` : `Live, ${tm(rt)}`) : 'Loading radar') : `Now, ${src || 'HRRR'} model`) : st.k === 'p' ? `${Math.max(1, Math.round((now - (rt || st.t)) / 6e4))} min ago` : `Forecast, ${hrs < 1 ? 'under 1 h' : `${hrs} h ahead`}${src ? ', ' + src : ''}`;
+  MWRAP.classList.toggle('stale', st.k === 'n' && !!rt && now - rt > 12 * 6e4); // a picture that stopped updating must not look live
   $e('flbl').textContent = lb; $e('fsub').textContent = sb; sl.setAttribute('aria-valuetext', lb + ', ' + sb); if ($e('mfn').textContent !== F.n) { $e('mfn').textContent = F.n; $e('mfi').innerHTML = ico(F.ic); }
   const k = [S.length, S[0].t, S[S.length - 1].t, lay, U().h24, dayKey(now)].join(), dk = s => dayKey(s.t || now);
   if (TLS.k !== k) {
@@ -2222,6 +2226,15 @@ function setUpdate() {
 }
 /* ---------- 4.5: What's new, every version in short (newest first) ---------- */
 const CHANGES = [
+  { v: '5.1', d: 'Dec 2026', t: 'A whole new radar', i: [
+    'One big map replaces Live, Next 48 h and Last hour. It fills the screen, with a full-screen button. Swipe the day and hour strip to go back an hour or ahead 48 hours, or press play.',
+    'Tap the round button at the bottom left for 13 layers: radar, temperature, feels like, rain total, clouds, satellite, wind, gusts, storm fuel, humidity, air pressure, snow depth and smoke. All of it is NOAA data.',
+    'Rotation circles sit on the spinning part of a storm and get bolder as it gets stronger, with NOAA\'s tornado odds. Forecast hours show dashed circles where the model makes storms rotate. A circle is not a warning: act on NWS warnings.',
+    'Storms are easier to read: smoother radar, sharper borders, town names, odds in plain words, lightning as small bolts, and SPC risk as outlines instead of colors over the radar.',
+    'The map starts clean, so layers you had switched on before are off. Turn any back on in the layer list.',
+    'If the radar stops updating, the map says how old the picture is instead of calling it live, and tries again every 15 seconds.',
+    'NWS warnings stay on top of every layer. The NWS radar loop is still there, in the How to read the map card.',
+  ] },
   { v: '5.0.2', d: 'Dec 2026', t: 'Safer storm times and odds', i: [
     'Storm arrival times are fixed. "Headed your way" timed the middle of a storm and ran about 13 minutes late; it now times the front edge, uses how far the storm really moved, and shows a range. Checked against four Oklahoma outbreaks, including December 22.',
     'Severe odds for today and tomorrow are fixed. They ran too low: days rated about 30% really turned severe about 45% of the time. They now include how often each SPC risk level brought severe storms to your spot, and never go below SPC\'s own number.',
