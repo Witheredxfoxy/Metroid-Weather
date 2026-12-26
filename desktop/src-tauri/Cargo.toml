@@ -1,6 +1,6 @@
 [package]
 name = "metroid-weather"
-version = "5.0.1"
+version = "5.0.2"
 description = "Metroid Weather for Windows"
 authors = ["Blake"]
 edition = "2021"

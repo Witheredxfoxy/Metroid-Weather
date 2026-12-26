@@ -15,6 +15,12 @@ Five tabs refresh on their own while the app is open:
 
 Pick the **location** on first launch, or any time by tapping the place name on the Briefing: **Current location** (the phone's GPS) or **City or ZIP** (any U.S. place, with recent searches as shortcuts). The briefing includes a **Ground and freeze report** with freeze hours, estimated ground temperatures, frost and bridge-icing risk. The app opens instantly with its last saved data, then updates.
 
+**New in 5.0.2: safer storm times and odds.** Every prediction was checked against NOAA's raw files and past Oklahoma storms.
+- Arrival times use a storm's front edge and how far it really moved. They ran about 13 minutes late before.
+- Severe odds for today and tomorrow include how often each SPC risk level brought severe storms to your spot. They ran too low before, and they never go below SPC's own number.
+- Data that doesn't load no longer reads as low risk, and the Storms tab says which models are still loading.
+- Learning saves each day's forecast completely and grades warning-only days as half.
+
 **New in 5.0.1: future radar fix.**
 - All NOMADS requests go through one queue (`nmGet`/`nmPump` in app.js): at most 58 a minute, HRRR first, background feeds held to 24, identical requests shared. NOAA's policy is 120 a minute per IP address (SCN 21-32), so a phone and a PC on one network both fit.
 - NOAA's block page, 302, 429 or repeated 403 answers pause the queue for 10 to 30 minutes, then one request at a time until one works. A web page is never parsed as data.

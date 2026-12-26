@@ -62,6 +62,7 @@ Needs Python 3.10+, Google Chrome, and `pip install -r tests/requirements.txt`. 
 ```
 python tests/phone.py        main phone screens and settings, about 1 minute
 python tests/windows.py      Windows bridge, tray, updates, alarm, a few minutes
+python tests/predictions.py  storm odds, tracking and learning, with a replay of the storms of Dec 22, 2026
 python tests/noaa_limit.py   stays under NOAA's request limit (run after touching any model download; see the top of the file)
 python tests/taps.py         presses every button, about 10 minutes; run before a release
 SCEN=offline python tests/edge.py     also SCEN=nolo, metric, first
