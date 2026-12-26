@@ -1795,6 +1795,14 @@ function setUpdate() {
 }
 /* ---------- 4.5: What's new, every version in short (newest first) ---------- */
 const CHANGES = [
+  { v: '5.0.2', d: 'Dec 2026', t: 'Safer storm times and odds', i: [
+    'Storm arrival times are fixed. "Headed your way" timed the middle of a storm and ran about 13 minutes late; it now times the front edge, uses how far the storm really moved, and shows a range. Checked against four Oklahoma outbreaks, including December 22.',
+    'Severe odds for today and tomorrow are fixed. They ran too low: days rated about 30% really turned severe about 45% of the time. They now include how often each SPC risk level brought severe storms to your spot, and never go below SPC\'s own number.',
+    'Missing data no longer looks like low risk. If the NWS thunder numbers don\'t load, the odds are not cut, and if part of an SPC outlook doesn\'t load, the app keeps the last full one and tries again.',
+    'The Storms tab says which models are still loading and when storm data is getting old.',
+    'Learning is fairer: a short visit no longer saves a day\'s forecast without the models, a warning with nothing severe confirmed nearby counts as half, one storm day can\'t swing the trust scores, and storm timing is learned from when thunder starts.',
+    'These odds and times are still estimates. NWS warnings always come first.',
+  ] },
   { v: '5.0.1', d: 'Dec 2026', t: 'Future radar fix', i: [
     'Fixed Radar → Next 48 h stopping early or not loading. The new 5.0 data feeds asked NOAA\'s model server for more than its limit of 120 requests a minute, so NOAA paused the connection. The app now stays well under the limit, never downloads the same file twice, and loads the future radar first.',
     'The future radar shows hours as they arrive, always loads the full 48 hours when you open it, retries any missing hours, and says so if NOAA pauses downloads.',
@@ -3572,7 +3580,7 @@ async function jVerify() {
       const o = j.features.map(f => [Date.parse((f.properties || {}).timestamp), TSRE.test(String((f.properties || {}).rawMessage || '').split(' RMK')[0])]).filter(x => x[1] && isFinite(x[0])).map(x => x[0]).sort((x, y) => x - y);
       ts = o.length > 0; th = o.filter((t, i) => !i || t - o[i - 1] > 2 * 36e5); // 5.0.2: when each round of thunder began
     } }
-    const warn = sd[k] || L.days[k].warn || '';
+    const warn = sd[k] || L.days[k].warn || (L.days[k].out || {}).warn || '';
     L.days[k].out = { sev: rp.length > 0 || !!warn, n: rp.length, ty: [...new Set(rp.map(r => r.type))], warn, ts: ts === null ? (rp.length ? true : null) : ts || rp.length > 0 || !!warn, st: st ? st[0] : '' };
     /* Timing learns from the first severe report or, without one, the round of thunder closest to the forecast window */
     const o = L.days[k].out, w0 = (L.days[k].fc || {}).w0; o.th = th;
