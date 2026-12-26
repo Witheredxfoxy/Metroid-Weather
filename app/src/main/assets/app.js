@@ -2328,6 +2328,12 @@ function setUpdate() {
 }
 /* ---------- 4.5: What's new, every version in short (newest first) ---------- */
 const CHANGES = [
+  { v: '5.4', d: 'Dec 2026', t: 'Know when a warning ends', i: [
+    'Safety: when a watch or warning ends, the app now says so the same way it was announced, with sound and out loud if spoken alerts are on. Before, the notification just disappeared.',
+    'It says if NWS ended it early or it no longer covers you, and lists what is still in effect.',
+    'It asks NWS a second time first, and stays quiet when a new warning took over or a tornado warning is on. It is not an all clear.',
+    'Works for places you watch too, and as a pop-up on Windows. Switch and test button: Settings, Alert notifications, When it ends.',
+  ] },
   { v: '5.3', d: 'Dec 2026', t: 'Colors for every season', i: [
     'Color themes that follow the seasons and holidays by themselves, or pick one of 14 in Settings, Look and units. The bars at the top and bottom of the phone match.',
     'Warning colors and the radar map stay the same in every theme.',
