@@ -7,13 +7,23 @@ Five tabs refresh on their own while the app is open:
 
 | Tab | What it shows | Refresh |
 |---|---|---|
-| **Now** | Current conditions and a one-sentence summary on top, what changed since you last looked, countdown chips (lightning, freeze, aurora), the SPC heads-up, one line per warning, the next hour of rain, the 10-hazard threat grid, a 72-hour chart, the 7-day forecast, Plan your day, sun and moon, then folding groups for severe and flood, winter and freeze, fire, air and pollen | 1–60 min per source |
-| **Radar** | One screen-filling map. A layer list (radar, temperature, feels like, rain total, clouds, satellite, wind, gusts, storm fuel, humidity, air pressure, snow depth, smoke), a day and hour strip from the past hour of radar to 48 hours ahead, circles on rotating storms, storm paths with NOAA's odds in words, NWS warnings, reports, lightning, and moving wind lines. The NWS radar loop is one tap away under the map. |
-| **Storms** | The storm forecast for the next 48 hours, storm types today to day 8, one track record, and the ECMWF 15-day chart | 2–15 min |
-| **Alerts** | Every active NWS alert for your location with full details, warnings nearby, places you watch, and alert settings at a glance | 60 s |
+| **Now** | NWS warnings, watches and advisories first, then current conditions with a short forecast in words, what changed since you last looked, short notices (lightning countdown, freeze, aurora), the next hour when rain is near, hazards for the next 48 hours, a 72-hour chart, the 7-day forecast, Plan your day, sun and moon, the Weatherman report, then folding sections for severe and flood, winter and freeze, fire, air and pollen | 1–60 min per source |
+| **Radar** | A map page of its own. A layer list (radar, temperature, feels like, rain total, clouds, satellite, wind, gusts, storm fuel, humidity, air pressure, snow depth, smoke), a day and hour strip from the past hour of radar to 48 hours ahead, circles on rotating storms, storm paths with NOAA's odds in words, NWS warnings, reports, lightning, and moving wind lines. The **?** in the corner explains the symbols and opens the NWS radar loop | One screen-filling map. A layer list (radar, temperature, feels like, rain total, clouds, satellite, wind, gusts, storm fuel, humidity, air pressure, snow depth, smoke), a day and hour strip from the past hour of radar to 48 hours ahead, circles on rotating storms, storm paths with NOAA's odds in words, NWS warnings, reports, lightning, and moving wind lines. The NWS radar loop is one tap away under the map. |
+| **Storms** | The storm forecast for the next 48 hours, live storms and storm reports when there are any near you, storm types today to day 8, one track record, and the ECMWF 15-day chart | 2–15 min |
+| **Alerts** | Every active NWS alert for your location with full details, warnings nearby, places you watch, and quick Storm mode and snooze buttons | 60 s |
 | **More** | Nearby stations and the Mesonet link, forecast discussions (SPC mesoscale, NWS, WPC, CPC), storm history, your weather journal, climate, space and sky, horoscopes, sources | as each opens |
 
 Pick the **location** on first launch, or any time by tapping the place name on the Briefing: **Current location** (the phone's GPS) or **City or ZIP** (any U.S. place, with recent searches as shortcuts). The briefing includes a **Ground and freeze report** with freeze hours, estimated ground temperatures, frost and bridge-icing risk. The app opens instantly with its last saved data, then updates.
+
+**Settings → What shows** has a switch for every card, each reading on Now, and each part of the Storms and Alerts tabs. NWS warnings have no switch. **Simple layout** is how a new install starts: horoscopes, the confidence table, the readiness score, shortcut buttons, and moving weather effects and decorations are off until switched on.
+
+**New in 5.2: a cleaner app.**
+- Safety: active NWS warnings are the first thing on Now and have no off switch. Between about 11:45 PM and 6 AM the app keeps the SPC outlook for that night (from SPC's archive); before, the new day's outlook had already replaced it.
+- The radar is a page of its own, with explanations and the NWS loop behind a **?** in the corner.
+- Nothing shown twice, and several cards appear only when they have something to show.
+- Settings → What shows: a switch for every card, reading and extra.
+- One plain typeface, flat cards, explanations behind the **?** on each card. Moving effects, decorations, horoscopes, the confidence table, the readiness score and shortcut buttons start switched off; widgets keep their look.
+- A new version is published only after every automatic test passes.
 
 **New in 5.1: a whole new radar.** One screen-filling map replaces Live, Next 48 h and Last hour.
 - A layer list with radar, temperature, feels like, rain total, clouds, satellite, wind, gusts, storm fuel, humidity, air pressure, snow depth and smoke, and a day and hour strip from the past hour to 48 hours ahead.

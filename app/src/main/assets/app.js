@@ -32,7 +32,7 @@ const locKey = () => { const L = LX(); return L ? L.lat.toFixed(2) + ',' + L.lon
 const OFFICE = () => (PTI() && PTI().office) || 'local';
 const STNAME = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming', PR: 'Puerto Rico' };
 const STATE = () => (PTI() && PTI().state) || '';
-const LVN = ['GREEN','YELLOW','ORANGE','RED','OMEGA'];
+const LVN = ['Green', 'Yellow', 'Orange', 'Red', 'Omega'];
 const SIGNS = ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
 const CATS = ['TSTM','MRGL','SLGT','ENH','MDT','HIGH'];
 const CATN = {TSTM:'General thunder',MRGL:'Marginal 1/5',SLGT:'Slight 2/5',ENH:'Enhanced 3/5',MDT:'Moderate 4/5',HIGH:'High 5/5'};
@@ -80,6 +80,7 @@ const fx = (v, d = 0, u = '') => v == null || isNaN(v) ? '—' : (+v).toFixed(d)
 const sgn = v => (v > 0 ? '+' : '') + v;
 const minOf = a => { a = a.filter(v => v != null && !isNaN(v)); return a.length ? Math.min(...a) : null; };
 const maxOf = a => { a = a.filter(v => v != null && !isNaN(v)); return a.length ? Math.max(...a) : null; };
+const pillUp = lv => lv ? pill(lv) : ''; // nothing to flag, nothing to show
 const pill = (lv, t) => `<span class="pill l${lv}">${esc(t ?? LVN[lv])}</span>`;
 const kv = (l, v) => `<div><b>${v}</b><span>${esc(l)}</span></div>`;
 /* 4.4: every card folds to its title (and a one-line summary when it has one); tap the title to open or close it, remembered.
@@ -87,7 +88,7 @@ const kv = (l, v) => `<div><b>${v}</b><span>${esc(l)}</span></div>`;
 let CC = null, CO = null; const ccSet = () => CC || (CC = new Set(store.get('cc') || [])), coSet = () => CO || (CO = new Set(store.get('co') || []));
 /* Folded until you open them: the deep reads, and the threat grid on a day when all 10 hazards are green. */
 let D_cur = null;
-const DEFOLD = { 's-wx': () => true, 's-sun': () => true, 's-learn': () => true, 's-threat': () => !!D_cur && D_cur.peak === 0 && !D_cur.metro.length, 's-ecm': () => true };
+const DEFOLD = { 's-p48': () => { try { return predict().top === 0; } catch (e) { return false; } }, 's-wx': () => true, 's-sun': () => true, 's-learn': () => true, 's-threat': () => !!D_cur && D_cur.peak === 0 && !D_cur.metro.length, 's-ecm': () => true };
 let GAUTO = false, GIDX = 0;
 const isFold = k => ccSet().has(k) || (!coSet().has(k) && ((!!DEFOLD[k] && DEFOLD[k]()) || (GAUTO && GIDX > 1)));
 const EXO = new Set(); const EXON = () => PREFS.ex === 'show';
@@ -98,7 +99,7 @@ const card = (title, body, extra = '', id = '', sum = '') => {
   const same = !!GRPN && String(title).replace(/<[^>]*>/g, '').toLowerCase() === GRPN.toLowerCase();
   if (GRPN) GIDX++;
   const k = ckey(title, id), fold = sum !== null && !same, col = fold && isFold(k), b = exMark(body), hx = b !== body, sh = hx && (EXON() || EXO.has(k));
-  const ex = hx && !EXON() && !col ? `<button class="exb${sh ? ' on' : ''}" data-act="ex" data-k="${esc(k)}" aria-label="${sh ? 'Hide' : 'Show'} explanations" aria-pressed="${sh}">i</button>` : '';
+  const ex = hx && !EXON() && !col ? `<button class="exb${sh ? ' on' : ''}" data-act="ex" data-k="${esc(k)}" aria-label="${sh ? 'Hide' : 'Show'} explanations" aria-pressed="${sh}">?</button>` : '';
   return `<section class="card${fold ? ' cc' : ''}${col ? ' col' : ''}${sh ? ' exs' : ''}${same ? ' same' : ''}"${id ? ` id="${id}"` : ''}><h2${fold ? ` data-act="ctog" data-k="${esc(k)}" role="button" tabindex="0" aria-expanded="${!col}"` : ''}><span class="ht">${title}</span>${extra}${ex}${fold ? ico('ui-chev', 'cch') : ''}</h2>${col ? (sum ? `<p class="csum">${sum}</p>` : '') : b}</section>`;
 };
 const ccTog = k => { const c = ccSet(), o = coSet(); if (isFold(k)) { c.delete(k); o.add(k); } else { c.add(k); o.delete(k); } store.set('cc', [...c]); store.set('co', [...o]); };
@@ -195,8 +196,20 @@ async function jSPC() {
   for (let i = 0; i < ks.length; i++) if (!r[i]) r[i] = await getJ(SPC + 'outlook/' + ks[i] + '.lyr.geojson', null);
   if (r.some(x => !x)) throw new Error('part of the SPC outlook did not load');
   const day = (c, t, w, h) => Object.assign({ cat: catAt(c), torn: t && probAt(t), wind: w && probAt(w), hail: h && probAt(h) }, spcMeta(c));
-  return [day(r[0], r[1], r[2], r[3]), day(r[4], r[5], r[6], r[7]), Object.assign({ cat: catAt(r[8]), any: r[9] && probAt(r[9]) }, spcMeta(r[8]))];
+  const out = [day(r[0], r[1], r[2], r[3]), day(r[4], r[5], r[6], r[7]), Object.assign({ cat: catAt(r[8]), any: r[9] && probAt(r[9]) }, spcMeta(r[8]))], now = Date.now(), v = out[0].valid;
+  /* SPC posts the new day's outlook about 11:45 PM, but it only starts at 6 AM (12Z). Until then the storms outside belong to the
+     evening outlook (01Z), which moves to SPC's archive. It is kept here as a fourth entry so tonight never reads as "no risk". */
+  if (v && now < v) {
+    const old = ST.spc.d || [], on = d => d && d.valid <= now && d.expire > now, d8 = new Date(v).toISOString().slice(0, 10).replace(/-/g, ''), a = `${SPC}outlook/archive/${d8.slice(0, 4)}/day1otlk_${d8}_0100_`;
+    let n = on(old[3]) ? old[3] : null;
+    if (!n) { const q = await Promise.all(['cat', 'torn', 'wind', 'hail'].map(k => getJ(`${a}${k}.nolyr.geojson`, null).catch(() => null))); if (q.every(x => x && x.features)) n = day(...q); }
+    if (!on(n)) n = on(old[0]) ? old[0] : null;
+    if (n) out[3] = Object.assign({ u: a }, n);
+  }
+  return out;
 }
+/* The SPC outlook in effect overnight, before the new day's outlook starts */
+const spcNight = () => { const d = ST.spc.d && ST.spc.d[3], n = Date.now(); return d && d.valid <= n && d.expire > n ? d : null; };
 async function jFire() {
   const r = await Promise.all(['day1fw_windrh','day1fw_dryt','day2fw_windrh','day2fw_dryt'].map(k => getJ(SPC + 'fire_wx/' + k + '.lyr.geojson', null)));
   if (!r[0]) throw new Error('SPC fire unreachable');
@@ -560,6 +573,18 @@ function alertsAll() {
 }
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const FIRST = !store.get('prefs');
+/* 5.2: parts of the app that can be switched on or off in Settings, What shows. d: 1 = on unless switched off. Whole cards on Now and
+   More are kept in PREFS.hide (see SECS); map layers in PREFS.mo (see MLAY). NWS warnings have no switch. */
+const XT = {
+  m_wind: { g: 'cur', n: 'Wind', d: 1 }, m_hum: { g: 'cur', n: 'Humidity', d: 1 }, m_dew: { g: 'cur', n: 'Dewpoint', d: 1 }, m_prs: { g: 'cur', n: 'Pressure', d: 1 }, m_vis: { g: 'cur', n: 'Visibility', d: 1 }, m_ceil: { g: 'cur', n: 'Cloud ceiling', d: 1 },
+  words: { g: 'cur', n: 'Forecast in words', x: 'When off, only the next high and low show', d: 1 }, stn: { g: 'cur', n: 'Weather station and time', d: 1 },
+  ready: { g: 'cur', n: 'Readiness score and alert level' }, jbtn: { g: 'cur', n: 'Journal button' },
+  chips: { g: 'now', n: 'Short notices', x: 'Lightning countdown, freeze, heat, a quake or aurora', d: 1 }, chg: { g: 'now', n: 'What changed since you last looked', d: 1 }, jump: { g: 'now', n: 'Shortcut buttons' },
+  rain0: { g: 'now', n: 'Next hour card on dry days too' }, thgrid: { g: 'now', n: 'All 10 hazards as tiles' },
+  live: { g: 'euro', n: 'Live storms near you', x: 'Shows only when storms are within 100 miles', d: 1 }, p48: { g: 'euro', n: 'Storm odds, next 48 hours', d: 1 }, md: { g: 'euro', n: 'Metroid discussions', x: 'Shows only when there is an area to watch', d: 1 }, analog: { g: 'euro', n: 'Days like today', d: 1 },
+  five: { g: 'euro', n: 'Storm odds, days 3–5', x: 'Shows only when storms are possible', d: 1 }, sty: { g: 'euro', n: 'Storm types, today to day 8', d: 1 }, reps: { g: 'euro', n: 'Storm reports near you', x: 'Shows only when there are reports', d: 1 }, learn: { g: 'euro', n: 'Track record', d: 1 }, ecm: { g: 'euro', n: 'European model', d: 1 },
+  places: { g: 'alerts', n: 'Places you watch', d: 1 }, aset: { g: 'alerts', n: 'Storm mode and snooze buttons', d: 1 },
+};
 const PREFS = Object.assign({ hide: [], start: 'weather', radar: 'local', loop: true, alarm: true, rmode: 'map', ml: {}, safe: '', units: { t: 'F', w: 'mph', h24: false }, theme: 'dark', place: null, recent: [] }, store.get('prefs') || {});
 /* 2.3 to 2.4: the saved home town becomes the picked place; other cities become recent searches */
 if (PREFS.loc && !PREFS.place) {
@@ -574,6 +599,7 @@ mkFmt();
 const SHOWN = store.get('shown') || [];
 if (PREFS.start === 'meso') PREFS.start = 'more';
 const savePrefs = () => store.set('prefs', PREFS);
+const xOn = k => PREFS.show && PREFS.show[k] != null ? !!PREFS.show[k] : !!XT[k].d;
 const AUTO_TOR = /Tornado (Watch|Warning|Emergency)/i, AUTO_SVR = /Severe Thunderstorm (Watch|Warning)|Extreme Wind Warning|Flash Flood (Warning|Emergency)/i;
 function autoCheck() {
   const hp = jparse(nat('hazardPrefs')); if (!hp || hp.autoStorm === undefined) return;
@@ -633,11 +659,11 @@ function derive() {
   D.minLow = nights.length ? Math.min(...nights) : null;
   D.q48 = g ? sumWin(g.qpf, now, now + 48 * 36e5) : null;
   const cl = c => CATL[c] || 0;
-  const s1 = spc ? cl(spc[0].cat) : 0, s2 = spc ? Math.max(cl(spc[1].cat), cl(spc[2] && spc[2].cat)) : 0, svA = amLv(/Severe Thunderstorm|Tornado/i);
-  add('Severe Weather', Math.max(s1, svA), Math.max(s2, svA), spc ? `SPC at ${LN()}: today ${spc[0].cat ? CATN[spc[0].cat] : 'no risk'}, ${dayName(spc[1], 1)} ${spc[1].cat ? CATN[spc[1].cat] : 'no risk'}${svA ? ' · ' + am(/Severe Thunderstorm|Tornado/i)[0].event + ' active' : ''}` : 'SPC outlook loading');
+  const nt = spcNight(), s1 = spc ? Math.max(cl(spc[0].cat), nt ? cl(nt.cat) : 0) : 0, s2 = spc ? Math.max(cl(spc[1].cat), cl(spc[2] && spc[2].cat)) : 0, svA = amLv(/Severe Thunderstorm|Tornado/i);
+  add('Severe Weather', Math.max(s1, svA), Math.max(s2, svA), spc ? `SPC at ${LN()}: ${nt ? `tonight ${nt.cat ? CATN[nt.cat] : 'no risk'}, ` : ''}today ${spc[0].cat ? CATN[spc[0].cat] : 'no risk'}, ${dayName(spc[1], 1)} ${spc[1].cat ? CATN[spc[1].cat] : 'no risk'}${svA ? ' · ' + am(/Severe Thunderstorm|Tornado/i)[0].event + ' active' : ''}` : 'SPC outlook loading');
   const tl = d => { if (!d || !d.torn) return 0; const p = d.torn.p, sg = !!d.torn.sig; return p >= 15 || (p >= 10 && sg) ? 3 : (p >= 5 || sg) ? 2 : p >= 2 ? 1 : 0; };
   const tA = amLv(/Tornado/i);
-  add('Tornado', Math.max(tl(spc && spc[0]), tA), Math.max(tl(spc && spc[1]), tA), spc ? `Tornado odds near ${LN()}: today ${(spc[0].torn && spc[0].torn.p) || 0}%, ${dayName(spc[1], 1)} ${(spc[1].torn && spc[1].torn.p) || 0}%${spc[1].torn && spc[1].torn.sig ? ' with strong-tornado signal' : ''}` : '—');
+  add('Tornado', Math.max(tl(spc && spc[0]), tl(nt), tA), Math.max(tl(spc && spc[1]), tA), spc ? `Tornado odds near ${LN()}: ${nt ? `tonight ${(nt.torn && nt.torn.p) || 0}%, ` : ''}today ${(spc[0].torn && spc[0].torn.p) || 0}%, ${dayName(spc[1], 1)} ${(spc[1].torn && spc[1].torn.p) || 0}%${spc[1].torn && spc[1].torn.sig ? ' with strong-tornado signal' : ''}` : '—');
   const el = x => (x && EROL[x.cat]) || 0, fA = amLv(/Flood/i);
   add('Flood', Math.max(el(ero[0]), fA), Math.max(el(ero[1]), fA), `WPC rain risk: today ${(ero[0] && ero[0].cat) || 'none'}, tomorrow ${(ero[1] && ero[1].cat) || 'none'}${D.q48 != null ? ` · ${pin(D.q48)} next 48 h` : ''}`);
   const rows = obsRows(); D.rhMin = minOf(rows.map(r => r.rh)); D.gNow = maxOf(rows.map(r => r.wg || r.ws));
@@ -1019,14 +1045,21 @@ function secHero(D) {
   if (!o) now = `<div class="hnow">${stat('obs')}</div>`;
   else {
     const T = c2f(val(o.temperature)), fl = c2f(val(o.windChill) ?? val(o.heatIndex)), ws = kmh(val(o.windSpeed)), wg = kmh(val(o.windGust)), f = o._fill, star = k => f[k] ? '<sup class="c1">*</sup>' : '';
-    const sky = o.textDescription || (ch && ch.sf) || '', hl = hiLoTxt(), vis = val(o.visibility) != null ? val(o.visibility) / 1609.34 : null, pt = presTrend(o), cg = ceilingFt(o);
+    const sky = o.textDescription || (ch && ch.sf) || '', hl = xOn('words') ? '' : hiLoTxt(), vis = val(o.visibility) != null ? val(o.visibility) / 1609.34 : null, pt = presTrend(o), cg = ceilingFt(o);
+    const tiles = [
+      ['m_wind', () => msx('Wind, ' + wu(), ws == null ? '—' : ws === 0 ? 'Calm' : `${cardinal(val(o.windDirection))} ${sp(ws)}${wg ? ' G' + sp(wg) : ''}`)],
+      ['m_hum', () => msx('Humidity', fx(val(o.relativeHumidity), 0, '%') + star('relativeHumidity'))],
+      ['m_dew', () => msx('Dewpoint', dg(c2f(val(o.dewpoint))) + star('dewpoint'))],
+      ['m_prs', () => msx('Pressure' + (pt ? ', ' + pt.w : ''), val(o.barometricPressure) ? prs(val(o.barometricPressure)).replace(/ (inHg|hPa)$/, '<small> $1</small>') + (pt ? ` <span class="ptr" aria-hidden="true">${pt.a}</span>` : '') + star('barometricPressure') : '—')],
+      ['m_vis', () => msx('Visibility', vis == null ? '—' : vis >= 9.95 ? '10+ mi' : fx(vis, vis < 3 ? 1 : 0, ' mi'))],
+      ['m_ceil', () => msx('Cloud ceiling', cg === undefined ? '—' : cg === null ? 'None' : cg.toLocaleString('en-US') + ' ft')]
+    ].filter(([k]) => xOn(k)).map(([, h]) => h()).join('');
     now = `<div class="hnow">${ico(wx(sky, day), 'wxi')}<b class="htemp hud">${dg(T)}</b><div class="hdesc"><b>${esc(sky || '—')}</b><span>Feels like ${dg(fl ?? T)}</span>${hl ? `<span>${hl}</span>` : ''}</div></div>
-    <div class="hms">${msx('Wind, ' + wu(), ws == null ? '—' : ws === 0 ? 'Calm' : `${cardinal(val(o.windDirection))} ${sp(ws)}${wg ? ' G' + sp(wg) : ''}`)}${msx('Humidity', fx(val(o.relativeHumidity), 0, '%') + star('relativeHumidity'))}${msx('Dewpoint', dg(c2f(val(o.dewpoint))) + star('dewpoint'))}${msx('Pressure' + (pt ? ', ' + pt.w : ''), val(o.barometricPressure) ? prs(val(o.barometricPressure)).replace(/ (inHg|hPa)$/, '<small> $1</small>') + (pt ? ` <span class="ptr" aria-hidden="true">${pt.a}</span>` : '') + star('barometricPressure') : '—')}${msx('Visibility', vis == null ? '—' : vis >= 9.95 ? '10+ mi' : fx(vis, vis < 3 ? 1 : 0, ' mi'))}${msx('Cloud ceiling', cg === undefined ? '—' : cg === null ? 'None' : cg.toLocaleString('en-US') + ' ft')}</div>
-    <p class="hsrc">${esc(o._id)} ${esc(o._n)} · ${o._mi} mi away · observed ${tm(o.timestamp)}${Object.keys(f).length ? ' · <span class="c1">*</span> from its hourly report' : ''}</p>`;
+    ${tiles ? `<div class="hms">${tiles}</div>` : ''}${xOn('stn') ? `<p class="hsrc">${esc(o._n)} (${esc(o._id)}), ${o._mi} mi away, ${tm(o.timestamp)}${tiles.includes('<sup') ? '. <span class="c1">*</span> From its hourly report' : ''}</p>` : ''}`;
   }
-  return `<section class="card hero2" id="s-hero"><div class="hbar"><button class="locb" data-act="go" data-t="loc" aria-label="Location: ${esc(LNF())}. Change">${ico(FOLLOW ? 'ui-target' : 'ui-pin')}${esc(FOLLOW ? (ME && ME.name ? 'You · ' + ME.name : 'Your location') : LNF())}</button><button class="icb" data-act="jnote" aria-label="Write a weather journal note">${ico('ui-note')}</button>${shareBtn('now', 'Share the forecast')}<button class="icb" data-act="sset" data-t="brief" aria-label="Customize">${ico('ui-sliders')}</button></div>${now}${(() => { const g = glance(D); SHR.now = () => { const o = stationObs().find(x => val(x.temperature) != null); return [`Weather for ${LNF()}`, `${LNF()}: ${o ? dg(c2f(val(o.temperature))) + (o.textDescription ? ' and ' + lc1(o.textDescription) : '') + ' now. ' : ''}${g} (NOAA data, via Metroid Weather)`]; }; return g ? `<p class="glance">${esc(g)}</p>` : ''; })()}
-  ${!ready() ? `<div class="hstat scan"><div class="hx"><p class="hd">Scanning NOAA feeds…</p><p class="mute sm">Mission level appears once alerts and outlooks load.</p></div></div></section>` : `<div class="hstat s${D.now}"><svg viewBox="0 0 120 120" class="ring" role="img" aria-label="Mission readiness ${D.score} of 100"><circle cx="60" cy="60" r="52" fill="none" style="stroke:var(--track)" stroke-width="11"/><circle cx="60" cy="60" r="52" fill="none" stroke="var(--l${D.now})" stroke-width="11" stroke-linecap="round" stroke-dasharray="${on.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/><text x="60" y="73" text-anchor="middle" class="rn">${D.score}</text></svg>
-  <div class="hx"><div class="lvr hud"><span>NOW</span>${pill(D.now)}<span>48-HR PEAK</span>${pill(D.peak)}</div><p class="hd">${esc(D.head)}</p><p class="mute sm">Readiness ${D.score} ${lbl(D.score)}${D.scorePeak < D.score ? ` → ${D.scorePeak} ${lbl(D.scorePeak)} at peak` : ''}</p></div></div></section>`}`;
+  return `<section class="card hero2" id="s-hero"><div class="hbar"><button class="locb" data-act="go" data-t="loc" aria-label="Location: ${esc(LNF())}. Change">${ico(FOLLOW ? 'ui-target' : 'ui-pin')}${esc(FOLLOW ? (ME && ME.name ? 'You · ' + ME.name : 'Your location') : LNF())}</button>${xOn('jbtn') ? `<button class="icb" data-act="jnote" aria-label="Write a weather journal note">${ico('ui-note')}</button>` : ''}${shareBtn('now', 'Share the forecast')}<button class="icb" data-act="sset" data-t="brief" aria-label="Choose what shows">${ico('ui-sliders')}</button></div>${now}${(() => { const g = glance(D); SHR.now = () => { const o = stationObs().find(x => val(x.temperature) != null); return [`Weather for ${LNF()}`, `${LNF()}: ${o ? dg(c2f(val(o.temperature))) + (o.textDescription ? ' and ' + lc1(o.textDescription) : '') + ' now. ' : ''}${g} (NOAA data, via Metroid Weather)`]; }; return g && xOn('words') ? `<p class="glance">${esc(g)}</p>` : ''; })()}
+  ${!xOn('ready') || !ready() ? '</section>' : `<div class="hstat s${D.now}"><svg viewBox="0 0 120 120" class="ring" role="img" aria-label="Readiness ${D.score} of 100"><circle cx="60" cy="60" r="52" fill="none" style="stroke:var(--track)" stroke-width="11"/><circle cx="60" cy="60" r="52" fill="none" stroke="var(--l${D.now})" stroke-width="11" stroke-linecap="round" stroke-dasharray="${on.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/><text x="60" y="73" text-anchor="middle" class="rn">${D.score}</text></svg>
+  <div class="hx"><div class="lvr"><span>Now</span>${pill(D.now)}<span>Next 48 hours</span>${pill(D.peak)}</div><p class="hd">${esc(D.head)}</p><p class="mute sm">Readiness ${D.score} ${lbl(D.score)}${D.scorePeak < D.score ? ` → ${D.scorePeak} ${lbl(D.scorePeak)} at peak` : ''}</p></div></div></section>`}`;
 }
 function jumps() {
   const on = id => !PREFS.hide.includes(id);
@@ -1036,12 +1069,13 @@ function jumps() {
 const TZN = { 'Severe Weather': ['Severe', 'hz-severe'], Tornado: ['Tornado', 'hz-tornado'], Flood: ['Flood', 'hz-flood'], Wildfire: ['Fire', 'hz-fire'], Wind: ['Wind', 'hz-wind'], Lightning: ['Lightning', 'hz-bolt'], 'Air Quality': ['Air', 'hz-air'], 'Winter Weather': ['Winter', 'hz-snow'], Travel: ['Travel', 'hz-car'], 'Space Weather': ['Space', 'hz-space'] };
 let THSEL = null;
 function secThreatGrid(D) {
-  if (!ready()) return card('Threats · next 48 hours', stat('spc'), '', 's-threat');
-  const grid = D.T.map((t, i) => { const z = TZN[t.n] || [t.n, 'hz-severe'], fut = t.peak > t.now; return `<button class="tc v${t.peak}${fut ? ' fut' : ''}${THSEL === i ? ' sel' : ''}" data-act="thr" data-t="${i}" aria-label="${esc(t.n)}: now ${LVN[t.now]}, next 48 hours ${LVN[t.peak]}">${ico(z[1])}<span>${z[0]}</span>${fut ? `<i class="up c${t.peak}" aria-hidden="true">▲</i>` : ''}</button>`; }).join('');
-  let L = D.T.map((t, i) => [t, i]).filter(([t, i]) => t.peak >= 1 || i === THSEL).sort((a, b) => (b[1] === THSEL) - (a[1] === THSEL) || b[0].peak - a[0].peak || b[0].now - a[0].now);
-  const li = ([t, i]) => `<li class="${i === THSEL ? 'sel' : ''}"><div class="tr"><i class="sq l${t.now}"></i><b>${esc(t.n)}</b><span class="hud c${t.now}">${LVN[t.now]}</span>${t.peak > t.now ? `<span class="hud mute">→ <span class="c${t.peak}">${LVN[t.peak]}</span> later</span>` : ''}</div><p>${esc(t.why)}</p></li>`;
-  const list = L.length ? `<ul class="tl">${L.slice(0, 3).map(li).join('')}</ul>${L.length > 3 ? det('thr-more', `${L.length - 3} more elevated`, `<ul class="tl">${L.slice(3).map(li).join('')}</ul>`) : ''}` : `<p class="sm mute" style="margin-top:10px">All 10 hazards are GREEN through the next 48 hours. Tap any hazard for its reasoning.</p>`;
-  return card('Threats · next 48 hours', `<div class="tg5">${grid}</div>${list}<p class="mute sm">Colors show the highest level in the next 48 hours. A dashed outline and ▲ mean it hasn't arrived yet.</p>`, '', 's-threat', (() => { const up = D.T.filter(t => t.peak >= 1).sort((a, b) => b.peak - a.peak); return up.length ? up.slice(0, 3).map(t => `${t.n} ${LVN[t.peak]}`).join(' · ') + (up.length > 3 ? ` · +${up.length - 3} more` : '') : 'All 10 hazards green through the next 48 hours'; })());
+  const NM = 'Hazards, next 48 hours'; if (!ready()) return card(NM, stat('spc'), '', 's-threat');
+  const T = D.T.map((t, i) => [t, i]), tiles = xOn('thgrid');
+  const grid = !tiles ? '' : `<div class="tg5">${T.map(([t, i]) => { const z = TZN[t.n] || [t.n, 'hz-severe'], fut = t.peak > t.now; return `<button class="tc v${t.peak}${fut ? ' fut' : ''}${THSEL === i ? ' sel' : ''}" data-act="thr" data-t="${i}" aria-label="${esc(t.n)}: now ${LVN[t.now]}, next 48 hours ${LVN[t.peak]}">${ico(z[1])}<span>${z[0]}</span>${fut ? `<i class="up c${t.peak}" aria-hidden="true">▲</i>` : ''}</button>`; }).join('')}</div>`;
+  const up = T.filter(([t, i]) => t.peak >= 1 || (tiles && i === THSEL)).sort((a, b) => (b[1] === THSEL) - (a[1] === THSEL) || b[0].peak - a[0].peak || b[0].now - a[0].now), rest = T.filter(([t]) => t.peak < 1);
+  const li = ([t, i]) => `<li class="${tiles && i === THSEL ? 'sel' : ''}"><div class="tr"><b>${esc(t.n)}</b>${t.peak > t.now ? `${t.now ? pill(t.now) + '<span class="mute sm">then</span>' : ''}${pill(t.peak)}<span class="mute sm">later</span>` : pill(t.peak)}</div><p>${esc(t.why)}</p></li>`;
+  const none = 'Nothing to watch for in the next 48 hours';
+  return card(NM, `${grid}${up.length ? `<ul class="tl">${up.map(li).join('')}</ul>` : `<p>${none}.</p>`}${rest.length && !tiles ? det('thr-rest', `${up.length ? `${rest.length} others are green` : 'See all 10'}`, `<ul class="tl">${rest.map(li).join('')}</ul>`) : ''}<p class="mute sm">Levels run Green, Yellow, Orange, Red, Omega. Each shows the highest level in the next 48 hours; "later" means it hasn't arrived yet.${tiles ? ' A dashed outline and ▲ mean the same on the tiles. Tap a tile for its reasoning.' : ''}</p>`, '', 's-threat', up.length ? up.slice(0, 3).map(([t]) => `${t.n} ${LVN[t.peak].toLowerCase()}`).join(' · ') + (up.length > 3 ? ` · +${up.length - 3} more` : '') : none);
 }
 
 /* 72-hour chart with a scrubber and a wind row */
@@ -1119,8 +1153,9 @@ function warnRow(p, x) {
   const where = r ? ` · storm ${r.dist} mi ${r.dir}${r.eta ? ` → ${esc(r.n)} ~${tm(r.eta)}` : r.away ? ', moving away' : ''}` : '';
   return `<button class="wrow" data-act="go" data-t="alerts" style="border-color:var(--l${p.lv})">${pill(p.lv, p.event)}<span class="sm">${p.cov.length ? '' : 'nearby · '}until ${tm(p.ends || p.expires)}${where}</span>${ico('ui-chev', 'chev')}</button>`;
 }
-function warnBrief(D) {
-  const m = D.metro, tw = trackList(D), extra = tw.filter(x => !m.includes(x.p)); if (!m.length && !extra.length) return '';
+/* all = false (switched off in What shows) still shows warnings: only watches and advisories can be hidden from Now */
+function warnBrief(D, all = true) {
+  const see = p => all || p.lv >= 3, m = D.metro.filter(see), tw = trackList(D), extra = tw.filter(x => !D.metro.includes(x.p) && see(x.p)); if (!m.length && !extra.length) return '';
   const u = nat('stormUntil'), sm = u !== null && u <= Date.now() && m.some(p => p.lv >= 2) ? `<button class="chip" data-act="storm" data-t="6">Storm mode for 6 h</button>` : '';
   return `<section class="card wbr"><h2>${m.length ? 'Active here' : 'Warnings nearby'}</h2>${m.slice(0, 4).map(p => wr(p, tw.find(y => y.p === p))).join('')}${extra.slice(0, 3).map(x => wr(x.p, x)).join('')}${m.length > 4 ? `<p class="mute sm">+${m.length - 4} more on Alerts</p>` : ''}${sm ? `<div class="btns">${sm}</div>` : ''}</section>`;
   function wr(p, x) { return warnRow(p, x); }
@@ -1128,8 +1163,9 @@ function warnBrief(D) {
 function secSevere(D) {
   const s = ST.spc.d, afd = ST.afd.d && ST.afd.d[0], km = afd ? keyMsgs(afd.text) : [], mds = (ST.md.d || []).filter(x => x.ok);
   const pc = p => p ? `${p.p}%${p.sig ? ' ⚑' : ''}` : '—';
-  const tab = s ? `<div class="scroll"><table><tr><th>Day</th><th>Risk at ${esc(LN())}</th><th class="r">Tor</th><th class="r">Wind</th><th class="r">Hail</th></tr>${s.slice(0, 2).map((d, i) => `<tr><td>${esc(dayName(d, i))}</td><td>${d.cat ? pill(CATL[d.cat] || 0, CATN[d.cat]) : '<span class="mute">None</span>'}</td>${i < 2 ? `<td class="r">${pc(d.torn)}</td><td class="r">${pc(d.wind)}</td><td class="r">${pc(d.hail)}</td>` : `<td class="r" colspan="3">any severe ${pc(d.any)}</td>`}</tr>`).join('')}</table></div><p class="mute sm">SPC probabilities within 25 miles of ${esc(LN())}. ⚑ marks a significant/strong-intensity signal.</p><p class="sm"><button class="lnk" data-act="go" data-t="euro">Days 3 to 8 on Storms ›</button></p>` : stat('spc');
-  return card('Severe weather intelligence', tab + (km.length ? `<h3>NWS ${esc(OFFICE())} key messages</h3><ul class="b">${km.map(k => `<li>${esc(k)}</li>`).join('')}</ul><p class="mute sm">Discussion issued ${dt(afd.t)}</p>` : '') + reportsLine() + watchLines(D) + (mds.length ? `<p class="sm"><b>SPC mesoscale discussions near you:</b> ${mds.length} <button class="lnk" data-act="go" data-t="meso">Read them on More</button></p>` : ''), '', 's-severe');
+  const nt = spcNight(), R = (s ? [nt && ['Tonight', nt], ...s.slice(0, 2).map((d, i) => [dayName(d, i), d])] : []).filter(Boolean).filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i), risk = R.some(([, d]) => d.cat || ['torn', 'wind', 'hail'].some(k => d[k] && d[k].p));
+  const tab = !s ? stat('spc') : (risk ? `<div class="scroll"><table><tr><th>Day</th><th>Risk at ${esc(LN())}</th><th class="r">Tornado</th><th class="r">Wind</th><th class="r">Hail</th></tr>${R.map(([n, d]) => `<tr><td>${esc(n)}</td><td>${d.cat ? pill(CATL[d.cat] || 0, CATN[d.cat]) : '<span class="mute">None</span>'}</td><td class="r">${pc(d.torn)}</td><td class="r">${pc(d.wind)}</td><td class="r">${pc(d.hail)}</td></tr>`).join('')}</table></div>` : `<p>No storm risk from SPC ${R.map(([n, d]) => n === 'Tonight' ? 'tonight' : d.valid ? new Date(d.valid).toLocaleDateString('en-US', { weekday: 'long', timeZone: TZ }) : n.toLowerCase()).join(' or ')}.</p>`) + `<p class="mute sm">SPC probabilities within 25 miles of ${esc(LN())}. ⚑ marks a significant/strong-intensity signal. Days 3 to 8 are on the Storms tab.</p>`;
+  return card('Severe weather outlook', tab + (km.length ? `<h3>From NWS forecasters</h3><ul class="b">${km.map(k => `<li>${esc(k)}</li>`).join('')}</ul><p class="mute sm">Discussion issued ${dt(afd.t)}</p>` : '') + watchLines(D) + (mds.length ? `<p class="sm"><b>SPC mesoscale discussions near you:</b> ${mds.length} <button class="lnk" data-act="go" data-t="meso">Read</button></p>` : ''), '', 's-severe');
 }
 const rain = v => pin(v);
 const depv = d => d == null || isNaN(d) ? '' : ` <small class="${d < 0 ? 'c2' : 'c0'}">${pdep(d)}</small>`;
@@ -1141,24 +1177,24 @@ function secFlood(D) {
   const GL = ['Dry', 'Normal', 'Wet', 'Saturated'], g0 = D.ground;
   if (g0) h += `<h3>Ground saturation</h3><p>Now ${pill(g0.now, GL[g0.now])}${g0.soil != null ? ` <span class="mute sm">(${g0.soil}% of saturation)</span>` : ''}${g0.after !== g0.now ? ` → after the next 48 h of rain ${pill(g0.after, GL[g0.after])}` : ''}</p><p class="mute sm">${g0.soil != null ? "From NOAA's FLASH soil model (CREST) at your spot, plus the 48-hour NWS rain forecast." : `Estimated from ${esc(cliName())} month-to-date rain vs normal plus the 48-hour NWS rain forecast; not a soil-moisture measurement.`}</p>`;
   h += `<p class="sm">${fl.length ? fl.map(p => pill(p.lv, p.event)).join(' ') : 'No flood watches or warnings here. River flood warnings would also appear here.'}</p>`;
-  return card('Flood intelligence', h + qpeRows() + flashRows(), pill(D.T.find(t => t.n === 'Flood').peak), 's-flood');
+  return card('Flood outlook', h + qpeRows() + flashRows(), pillUp(D.T.find(t => t.n === 'Flood').peak), 's-flood');
 }
 function secFire(D) {
   const f = ST.fire.d, rf = D.metro.filter(p => /Red Flag|Fire/i.test(p.event)), sp = D.rhMin != null && D.gNow != null ? (D.rhMin < 20 && D.gNow >= 25 ? 'High' : D.rhMin < 30 && D.gNow >= 15 ? 'Elevated' : 'Low') : '—';
-  return card('Wildfire intelligence', `<div class="kv">${kv('Lowest nearby RH', fx(D.rhMin, 0, '%'))}${kv('Strongest wind now', spU(D.gNow))}${kv('Spread potential', sp)}${kv('SPC fire today', f ? (f.d1.map(x => FIREN[x] || x).join(', ') || 'None') : '—')}${kv('SPC fire tomorrow', f ? (f.d2.map(x => FIREN[x] || x).join(', ') || 'None') : '—')}${kv('Red flag', rf.length ? rf[0].event : 'None')}</div>`, pill(D.T.find(t => t.n === 'Wildfire').now), 's-fire');
+  return card('Fire weather', `<div class="kv">${kv('Lowest nearby RH', fx(D.rhMin, 0, '%'))}${kv('Strongest wind now', spU(D.gNow))}${kv('Spread potential', sp)}${kv('SPC fire today', f ? (f.d1.map(x => FIREN[x] || x).join(', ') || 'None') : '—')}${kv('SPC fire tomorrow', f ? (f.d2.map(x => FIREN[x] || x).join(', ') || 'None') : '—')}${kv('Red flag', rf.length ? rf[0].event : 'None')}</div>`, pillUp(D.T.find(t => t.n === 'Wildfire').now), 's-fire');
 }
 function secCPC() {
-  const c = ST.cpc.d; if (!c) return card('Climate pattern watch', stat('cpc'));
+  const c = ST.cpc.d; if (!c) return card('6 to 14 day outlook', stat('cpc'));
   const pick = p => { if (!p) return ''; const ss = sentences(p); return [ss[0], ...ss.slice(1).filter(s => STNAME[STATE()] && new RegExp(STNAME[STATE()], 'i').test(s)).slice(0, 1)].join(' '); };
   const blk = (n, d, v) => d.temp || d.prec ? `<h3>${n}${v ? ` · ${esc(v)}` : ''}</h3>${[pick(d.temp), pick(d.prec)].filter(Boolean).map(s => `<p class="sm">${esc(s)}</p>`).join('')}${d.conf ? `<p class="mute sm">${esc(sentences(d.conf)[0])}</p>` : ''}` : '';
   const v = k => (c.valid.find(x => x[0] === k) || [])[1];
-  return card('Climate pattern watch', blk('6–10 day', c.d6, v('6-10')) + blk('8–14 day', c.d8, v('8-14')) + `<p class="mute sm">NOAA CPC${c.issued ? ' · ' + esc(c.issued) : ''}</p>`);
+  return card('6 to 14 day outlook', blk('6–10 day', c.d6, v('6-10')) + blk('8–14 day', c.d8, v('8-14')) + `<p class="mute sm">NOAA CPC${c.issued ? ' · ' + esc(c.issued) : ''}</p>`);
 }
 const ltgNow = () => { try { const j = JSON.parse(nat('lightning') || 'null'); return j && Date.now() - j.t < 25 * 6e4 ? j : null; } catch (e) { return null; } };
 const LMAPS = '<a class="btn" href="https://www.lightningmaps.org/">LightningMaps live strikes ↗</a>';
 function secLight(D) {
-  const L = ['Clear', 'Monitor', 'Nearby', 'Immediate Threat'][D.light];
-  return card('Lightning proximity scan', `<p><b class="hud c${D.light} lg">${L.toUpperCase()}</b></p>${ltgBlock()}<p class="sm">${esc(D.T.find(t => t.n === 'Lightning').why)}</p><ul class="b sm"><li>Lightning within 10 miles: suspend outdoor activities.</li><li>Resume only after 30 minutes with no nearby strikes.</li></ul>${(() => { const j = (() => { try { return JSON.parse(nat('lightning') || 'null'); } catch (e) { return null; } })(); return j ? `<p class="sm">${j.near.length ? `<b class="c2">NOAA lightning data: strikes about ${j.near.map(n => `${n[1]} mi from ${esc(n[0])}`).join(', ')}</b>` : 'NOAA lightning data: no strikes within 10 miles of your location'} · checked ${ago(j.t)}</p>` : ''; })()}<p class="mute sm">Uses NWS thunder forecasts and warnings, plus NOAA's lightning strike density (15-minute blocks, about 5-mile squares, from ground detection networks), checked every 5 minutes. LightningMaps shows individual strikes from a volunteer network (Blitzortung); it is not NOAA data and opens in your browser.</p><div class="btns"><button class="btn" data-act="showltg">Lightning on radar</button>${LMAPS}</div>`, pill(D.light), 's-light', (() => { const c = ltgClock(); return c && c.left > 0 ? `Wait ${c.left} min: lightning ${c.mi} mi away at ${tm(c.at)}` : L; })());
+  const L = ['Clear', 'Monitor', 'Nearby', 'Very close'][D.light];
+  return card('Lightning nearby', `<p><b class="c${D.light} lg">${L}</b></p>${ltgBlock()}<p class="sm">${esc(D.T.find(t => t.n === 'Lightning').why)}</p><ul class="b sm"><li>Lightning within 10 miles: suspend outdoor activities.</li><li>Resume only after 30 minutes with no nearby strikes.</li></ul>${(() => { const j = (() => { try { return JSON.parse(nat('lightning') || 'null'); } catch (e) { return null; } })(); return j ? `<p class="sm">${j.near.length ? `<b class="c2">NOAA lightning data: strikes about ${j.near.map(n => `${n[1]} mi from ${esc(n[0])}`).join(', ')}</b>` : 'NOAA lightning data: no strikes within 10 miles of your location'} · checked ${ago(j.t)}</p>` : ''; })()}<p class="mute sm">Uses NWS thunder forecasts and warnings, plus NOAA's lightning strike density (15-minute blocks, about 5-mile squares, from ground detection networks), checked every 5 minutes. LightningMaps shows individual strikes from a volunteer network (Blitzortung); it is not NOAA data and opens in your browser.</p><div class="btns"><button class="btn" data-act="showltg">Lightning on radar</button>${LMAPS}</div>`, pillUp(D.light), 's-light', (() => { const c = ltgClock(); return c && c.left > 0 ? `Wait ${c.left} min: lightning ${c.mi} mi away at ${tm(c.at)}` : L; })());
 }
 /* Ground surface estimate (deg F) from the 2 m air temperature: clear, calm nights radiate the ground colder; sunny days warm it. */
 function groundEst(h) {
@@ -1168,7 +1204,7 @@ function groundEst(h) {
 }
 function secFreeze(D) {
   const now = Date.now(), hp = D.hp.filter(h => h.t >= now - 36e5);
-  if (!hp.length) return card('Ground and freeze report', stat('hourly') + frzRows(D), '', 's-frz');
+  if (!hp.length) return card('Freeze outlook', stat('hourly') + frzRows(D), '', 's-frz');
   const G = hp.map(h => Object.assign({ g: groundEst(h) }, h)), wet = h => h.pop >= 30 || /rain|drizzle|snow|sleet|freezing|ice|shower|storm/i.test(h.sf);
   const per = []; let cur = null;
   G.forEach((h, i) => { if (h.T <= 32) { if (!cur) cur = { i, hs: [] }; cur.hs.push(h); } else if (cur) { per.push(cur); cur = null; } });
@@ -1200,17 +1236,17 @@ function secFreeze(D) {
   if (ice.length) acts.push(`Icing risk on bridges and overpasses ${dt(ice[0].t)}: rain or snow with temperatures near freezing.`);
   else if (icy.length) acts.push(`Wet roads could freeze in spots on bridges and overpasses after ${dt(G[icy[0].i].t)}.`);
   if (!acts.length) acts.push('No freeze in the forecast. Nothing to protect yet.');
-  return card('Ground and freeze report', `<div class="kv">${kv('Next freeze', per.length ? `${fD.format(G[per[0].i].t)} ${fHM(G[per[0].i].t)}` : 'None in 7 days')}${kv('Coldest air', `${dgU(coldest.T)} ${fD.format(coldest.t)} ${fHM(coldest.t)}`)}${kv('Ground tonight ≈', gmin == null ? '—' : dgU(gmin))}${kv('Frost risk tonight', ['Low', 'Possible', 'Likely'][frost])}</div>
+  return card('Freeze outlook', `<div class="kv">${kv('Next freeze', per.length ? `${fD.format(G[per[0].i].t)} ${fHM(G[per[0].i].t)}` : 'None in 7 days')}${kv('Coldest air', `${dgU(coldest.T)} ${fD.format(coldest.t)} ${fHM(coldest.t)}`)}${kv('Ground tonight ≈', gmin == null ? '—' : dgU(gmin))}${kv('Frost risk tonight', ['Low', 'Possible', 'Likely'][frost])}</div>
   ${per.length ? `<h3>Freeze periods (air at or below ${dgU(32)})</h3><ul class="b">${per.slice(0, 3).map(p => { const a = p.hs[0].t, b = p.hs[p.hs.length - 1].t + 36e5, m = Math.min(...p.hs.map(h => h.T)), hh = p.hs.filter(h => h.T <= 28).length; return `<li>${dt(a)} to ${fD.format(b)} ${fHM(b)} · ${p.hs.length} h · low ${dgU(m)}${hh ? ` · <b class="c2">${hh} h hard freeze</b>` : ''}</li>`; }).join('')}</ul>` : ''}
   ${frzRows(D)}<h3>Next 48 hours</h3>${chart}<div class="lg2"><span><i class="la"></i>Air</span><span><i class="lgd"></i>Ground surface ≈</span><span><i class="l32"></i>Freezing</span></div>
   ${fa.length ? `<p>${fa.map(p => pill(p.lv, p.event)).join(' ')}</p>` : ''}<h3>What to do</h3><ul class="b">${acts.map(a => `<li>${a}</li>`).join('')}</ul>
   <p class="mute sm">Ground temperatures are estimates for bare ground and grass from the NWS hourly forecast for ${esc(LNF())}: clear, calm nights run several degrees colder than the air. ${dpn < (gmin ?? 0) - 10 ? 'Dry air tonight limits frost, but not the freeze. ' : ''}${STATE() === 'OK' ? 'Measured soil temperatures come from the Oklahoma Mesonet and would need their permission.' : ''}</p>`, pill(lv), 's-frz');
 }
 function secSpace(D) {
-  const s = ST.swpc.d; if (!s) return card('Space weather division', stat('swpc'), '', 's-space');
+  const s = ST.swpc.d; if (!s) return card('Space weather', stat('swpc'), '', 's-space');
   const sc = s.sc, lv = D.T.find(t => t.n === 'Space Weather'), kmx = Math.max(s.kp || 0, s.kpMax || 0);
   const rows = ['0', '1', '2', '3'].filter(k => sc[k]).map(k => { const x = sc[k]; return `<tr><td>${k === '0' ? 'Now' : esc(md(x.DateStamp + 'T12:00:00Z'))}</td><td class="r">${k === '0' ? 'R' + x.R.Scale : `${x.R.MinorProb || 0}% / ${x.R.MajorProb || 0}%`}</td><td class="r">${k === '0' ? 'S' + x.S.Scale : (x.S.Prob || 0) + '%'}</td><td class="r">G${x.G.Scale || 0}${x.G.Text && x.G.Text !== 'none' ? ' ' + esc(x.G.Text) : ''}</td></tr>`; }).join('');
-  return card('Space weather division', `<div class="scroll"><table class="swt"><tr><th>Day</th><th class="r">Radio blackout (R1–2 / R3+)</th><th class="r">Radiation</th><th class="r">Geomagnetic</th></tr>${rows}</table></div>
+  return card('Space weather', `<div class="scroll"><table class="swt"><tr><th>Day</th><th class="r">Radio blackout (R1–2 / R3+)</th><th class="r">Radiation</th><th class="r">Geomagnetic</th></tr>${rows}</table></div>
   <div class="kv">${kv('Latest Kp', fx(s.kp, 2))}${kv('Max Kp expected', fx(s.kpMax, 2))}${kv('Aurora tonight', (() => { const a = auroraTonight(); if (a) return a.lv >= 2 ? `<span class="c2">Possible, low north</span>` : a.lv ? '<span class="c1">Maybe on camera</span>' : `Unlikely <small class="mute">Kp ${fx(a.kp, 1)}, ${a.need} needed</small>`; const need = auNeed((LX() || { lat: 35 }).lat); return kmx >= need ? 'Possible, low north' : kmx >= need - 1 ? 'Unlikely' : 'None'; })())}</div>${s.rat ? `<p class="sm">${esc(short(s.rat, 300))}</p>` : ''}`, pill(lv.now, ['QUIET', 'ELEVATED', 'ACTIVE', 'SIGNIFICANT', 'EXTREME'][lv.now]), 's-space');
 }
 function secPlanets() {
@@ -1218,14 +1254,14 @@ function secPlanets() {
   const act = S.retro.filter(r => Date.parse(r[1]) <= now && (!r[2] || Date.parse(r[2]) > now)), up = S.retro.filter(r => Date.parse(r[1]) > now).slice(0, 4);
   const row = (r, a) => `<tr><td>${esc(r[0])} ℞</td><td>${SIGNS[r[3]]}</td><td>${md(r[1])}</td><td>${r[2] ? md(r[2]) : '—'}</td><td class="r">${a ? (r[2] ? dleft(r[2]) + ' d left' : '—') : 'starts ' + cd(r[1])}</td><td class="r">${IMP[r[0]]}/10</td></tr>`;
   const vis = (S.vis || []).filter(v => v[0] <= ymd(now)).pop();
-  return card('Planetary intelligence', `<div class="scroll"><table><tr><th>Body</th><th>Sign</th><th>Start</th><th>End</th><th class="r">Status</th><th class="r">Impact</th></tr>${act.map(r => row(r, 1)).join('')}${up.map(r => row(r, 0)).join('')}</table></div>
+  return card('Planets', `<div class="scroll"><table><tr><th>Body</th><th>Sign</th><th>Start</th><th>End</th><th class="r">Status</th><th class="r">Impact</th></tr>${act.map(r => row(r, 1)).join('')}${up.map(r => row(r, 0)).join('')}</table></div>
   ${vis ? `<p class="sm"><b>Evening sky:</b> ${vis[1].join(', ') || 'no bright planets'} · <b>Pre-dawn:</b> ${vis[2].join(', ') || 'no bright planets'}</p>` : ''}<p class="ent">Positions computed with PyEphem. Impact scores are symbolic. Conjunctions, oppositions and solstices are in the sky calendar.</p>`);
 }
 function secSky() {
   const ev = skyEvents().filter(e => !e.moon).slice(0, 10);
   return card('Sky calendar', `<div class="scroll"><table><tr><th>Event</th><th>Start</th><th>Peak</th><th>End</th><th class="r">Countdown</th></tr>${ev.map(e => `<tr><td>${esc(e.n)}${e.note ? `<div class="mute sm">${esc(e.note)}</div>` : ''}</td><td>${e.a ? md(e.a) : '—'}</td><td>${md(e.p)}</td><td>${e.b ? md(e.b) : '—'}</td><td class="r">${e.a && e.a <= Date.now() && e.b >= Date.now() ? '<b class="c0">active</b>, peak ' + cd(e.p) : cd(e.p)}</td></tr>`).join('')}</table></div><p class="mute sm">Meteor peaks marked ≈ are typical dates. Moon phases are in the sun and moon card, retrogrades in planetary intelligence, aurora potential in the space weather panel.</p>`, '', 's-sky');
 }
-/* Plan your day (the Chozo advisor): what to wear, umbrella, best hours outside, yard and garden, commute and hazard to-dos.
+/* Plan your day: what to wear, umbrella, best hours outside, yard and garden, commute and hazard to-dos.
    One place for advice; the detail cards (freeze, flood, severe) keep their own numbers. */
 function secAdvisor(D) {
   const now = Date.now(), G = ST.grid.d, H = D.hp.filter(h => h.t + 36e5 > now);
@@ -1254,7 +1290,7 @@ function secAdvisor(D) {
   }
   // Commute windows (rated by rain, snow, ice, fog, wind and warnings in the hourly forecast)
   const tvw = D.trav.length ? D.trav.reduce((a, w) => w.lv > a.lv ? w : a) : null;
-  const tv = D.trav.length ? det('cmt', `Commute, next 24 hours ${tvw.lv ? `<span class="mute sm">worst: ${esc(tvw.n.replace(' commute', '').replace(' travel', '').toLowerCase())}</span> ${pill(tvw.lv)}` : '<span class="mute sm">all green</span>'}`, `<div class="scroll"><table class="ctab"><tr><th>Commute</th><th>Level</th><th>Why</th></tr>${D.trav.map(w => `<tr><td>${esc(w.n.replace(' commute', '').replace(' travel', ''))}<div class="mute sm">${fD.format(w.a)} ${fHM(w.a)}</div></td><td>${pill(w.lv)}</td><td class="sm">${esc(w.f.join(', '))}</td></tr>`).join('')}</table></div>`) : '';
+  const tv = tvw && tvw.lv ? det('cmt', `Commute <span class="mute sm">worst in 24 hours: ${esc(tvw.n.replace(' commute', '').replace(' travel', '').toLowerCase())}</span> ${pill(tvw.lv)}`, `<div class="scroll"><table class="ctab"><tr><th>Commute</th><th>Level</th><th>Why</th></tr>${D.trav.map(w => `<tr><td>${esc(w.n.replace(' commute', '').replace(' travel', ''))}<div class="mute sm">${fD.format(w.a)} ${fHM(w.a)}</div></td><td>${pill(w.lv)}</td><td class="sm">${esc(w.f.join(', '))}</td></tr>`).join('')}</table></div>`) : '';
   // Hazard to-dos, one line each, with a link to the card that has the details
   const t = n => D.T.find(x => x.n === n), b = [], more = id => ` <button class="lnk" data-act="jump" data-id="sec-${id}">Details ›</button>`;
   let P = null; try { P = LX() && ST.grid.d ? predict() : null; } catch (e) {}
@@ -1262,11 +1298,10 @@ function secAdvisor(D) {
   else if (D.win) b.push(`Storms ${winTxt(D.win)}: charge phones and know your shelter.${more('severe')}`);
   if (D.g48 >= 35 || t('Wind').peak >= 1) b.push(`Gusts to ${spU(D.g48)}: secure trash bins, decorations and trampolines.`);
   if (t('Flood').peak >= 2) b.push(`Low-water crossings flood fast. Turn around, don’t drown.${more('flood')}`);
-  if (D.minLow != null && D.minLow <= 32) b.push(`Freeze ahead, low ${dgU(D.minLow)}.${more('frz')}`);
   if (t('Wildfire').peak >= 2) b.push(`Avoid outdoor burning; sparks spread fast.${more('fire')}`);
   if (t('Air Quality').now >= 2) b.push(`Limit long outdoor exertion, especially sensitive groups.${more('aqf')}`);
   if (t('Space Weather').peak >= 2) b.push(`Geomagnetic storming: GPS and HF radio may be degraded.${more('space')}`);
-  return card('Plan your day', `${rows.length ? `<div class="plan">${rows.map(([k, v]) => `<div><span>${k}</span><p>${v}</p></div>`).join('')}</div>` : ''}${b.length ? `<h3>Heads-up</h3><ul class="b">${b.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}${tv}<p class="mute sm">Chozo advisor, from the NWS hourly forecast for ${esc(LNF())}. ${tom ? 'After 7 PM it plans tomorrow.' : ''}</p>`, '', 's-plan', rows[0] ? `${rows[0][0]}: ${rows[0][1]}`.replace(/<[^>]+>/g, '') : '');
+  return card('Plan your day', `${rows.length ? `<div class="plan">${rows.map(([k, v]) => `<div><span>${k}</span><p>${v}</p></div>`).join('')}</div>` : ''}${b.length ? `<h3>Heads-up</h3><ul class="b">${b.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}${tv}<p class="mute sm">Worked out by the app from the NWS hourly forecast for ${esc(LNF())}. ${tom ? 'After 7 PM it plans tomorrow.' : 'From 7 PM on it plans tomorrow.'}</p>`, '', 's-plan', rows[0] ? `${rows[0][0]}: ${rows[0][1]}`.replace(/<[^>]+>/g, '') : '');
 }
 function secTimes() {
   const iss = { alerts: () => ST.alerts.d.updated, cpc: () => null, fcst: () => ST.fcst.d.properties.updateTime, hourly: () => ST.hourly.d.properties.updateTime, grid: () => ST.grid.d.upd, spc: () => ST.spc.d[0].issue || ST.spc.d[1].issue, ero: () => ST.ero.d.find(Boolean).issued.replace(' ', 'T') + 'Z', swpc: () => ST.swpc.d.sc['0'].DateStamp + 'T' + ST.swpc.d.sc['0'].TimeStamp + 'Z', afd: () => ST.afd.d[0].t, cli: () => ST.cli.d.t, wpc: () => ST.wpc.d[0].t, obs: () => (ST.obs.d.find(Boolean) || {}).timestamp };
@@ -1299,13 +1334,13 @@ function secZoo() {
     ${H.map(row).join('')}<p class="ent">Written each day from where the Moon, Sun and planets really are. Ratings run career, finance, love, energy, stress (red is rough, star is great). Entertainment only; astrology never changes weather threat levels.</p>`);
 }
 const SECS = [
-  ['wx', 'Weatherman report (5 days, ready to text)', secWx],
-  ['threat', 'Threat grid', secThreatGrid], ['hours', 'Next 72 hours chart', secHours], ['days', '7-day forecast', secDays], ['adv', 'Plan your day (Chozo advisor)', secAdvisor], ['sun', 'Sun, moon and UV', secSun], ['al', 'Active alerts here (one line each)', warnBrief],
-  ['rain', 'Next hour (rain)', secRain], ['severe', 'Severe weather intelligence', secSevere], ['hail', 'Did my house get hail?', secHail], ['nwr', 'NOAA Weather Radio', secNWR], ['wint', 'Winter storm center', secWinter], ['rec', 'Today vs normal and records', secRec], ['aqf', 'Air quality and pollen', secAQF], ['drought', 'Drought', secDrought], ['flood', 'Flood intelligence and ground saturation', secFlood], ['light', 'Lightning proximity scan', secLight],
-  ['frz', 'Ground and freeze report', secFreeze],
-  ['cpc', 'Climate pattern watch', secCPC],
-  ['fire', 'Wildfire intelligence', secFire],
-  ['space', 'Space weather division', secSpace], ['planets', 'Planetary intelligence', secPlanets], ['sky', 'Sky calendar', secSky],
+  ['wx', 'Weatherman report', secWx],
+  ['threat', 'Hazards, next 48 hours', secThreatGrid], ['hours', 'Next 72 hours', secHours], ['days', '7-day forecast', secDays], ['adv', 'Plan your day', secAdvisor], ['sun', 'Sun, moon and UV', secSun], ['al', 'Watches and advisories at the top', warnBrief],
+  ['rain', 'Next hour', secRain], ['severe', 'Severe weather outlook', secSevere], ['hail', 'Did my house get hail?', secHail], ['nwr', 'NOAA Weather Radio', secNWR], ['wint', 'Winter storm center', secWinter], ['rec', 'Today vs normal and records', secRec], ['aqf', 'Air quality and pollen', secAQF], ['drought', 'Drought', secDrought], ['flood', 'Flood outlook and ground saturation', secFlood], ['light', 'Lightning nearby', secLight],
+  ['frz', 'Freeze outlook', secFreeze],
+  ['cpc', '6 to 14 day outlook', secCPC],
+  ['fire', 'Fire weather', secFire],
+  ['space', 'Space weather', secSpace], ['planets', 'Planets', secPlanets], ['sky', 'Sky calendar', secSky],
   ['zoo', 'Daily horoscopes', secZoo],
   ['quake', 'Earthquakes (USGS)', secQuake],
   ['almout', 'Almanac: long-range outlook', secAlmOut], ['almcal', 'Almanac: calendar', secAlmCal], ['almgdn', 'Almanac: garden calendar', secAlmGarden], ['almfish', 'Almanac: fishing and hunting times', secAlmFish], ['almlore', 'Almanac: weather lore', secAlmLore], ['almlive', 'Almanac: livestock due dates', secAlmLive],
@@ -1314,11 +1349,15 @@ const SECS = [
   ['hist', 'Storm history', secHist], ['jour', 'Weather journal', secJour], ['river', 'Rivers and lakes near you', secRivers],
 ];
 const SEC = {}; SECS.forEach(s => { SEC[s[0]] = s; });
+/* 5.2 clean-up, once: horoscopes and the confidence table start switched off, and so do the moving weather effects and hanging
+   decorations in the app. Home-screen widgets keep the look they had. All of it can be switched back on in Settings. */
+const HIDE0 = ['zoo', 'conf'];
+if (PREFS.tidy !== 52) { const o = Object.assign({ on: true, deco: true }, PREFS.fx || {}); PREFS.tidy = 52; PREFS.hide = [...new Set([...PREFS.hide, ...HIDE0])]; PREFS.fx = Object.assign({}, o, { on: false, deco: false, wid: o.on !== false, wdeco: o.deco !== false }); savePrefs(); }
 if (PREFS.hide.some(id => !SEC[id])) { PREFS.hide = PREFS.hide.filter(id => SEC[id]); savePrefs(); }
-const TOPS = ['wx', 'rain', 'threat', 'hours', 'days', 'adv', 'sun'];
+const TOPS = ['rain', 'threat', 'hours', 'days', 'adv', 'sun', 'wx'];
 const lvOf = (D, ns) => Math.max(0, ...D.T.filter(t => ns.includes(t.n)).map(t => t.peak));
 const GROUPS = [
-  { id: 'g-svr', n: 'Severe and flood', j: 'Severe', ic: 'hz-severe', ids: ['severe', 'hail', 'flood', 'river', 'light', 'nwr'], lv: D => lvOf(D, ['Severe Weather', 'Tornado', 'Flood', 'Lightning', 'Travel']),
+  { id: 'g-svr', n: 'Severe and flood', j: 'Severe', ic: 'hz-severe', ids: ['severe', 'hail', 'flood', 'river', 'light', 'nwr'], lv: D => lvOf(D, ['Severe Weather', 'Tornado', 'Flood']),
     tz: D => { const s = ST.spc.d, e = ST.ero.d; return [D.win ? 'Storms ' + winTxt(D.win) : null, s ? 'SPC today: ' + (s[0].cat ? CATN[s[0].cat] : 'no risk') : null, e && e[0] ? 'WPC rain: ' + (e[0].cat || 'none') : null].filter(Boolean).join(' · ') || 'Loading outlooks'; } },
   { id: 'g-frz', n: 'Winter and freeze', j: 'Winter', ic: 'hz-snow', ids: ['wint', 'frz'], lv: D => { const n = Date.now(), H = D.hp.filter(h => h.t > n - 36e5); return Math.max(lvOf(D, ['Winter Weather']), H.some(h => h.T <= 28 && h.t < n + 48 * 36e5) ? 2 : H.some(h => h.T <= 32) ? 1 : 0); },
     tz: D => { const f = D.hp.find(h => h.t > Date.now() - 36e5 && h.T <= 32); return f ? `Next freeze ${fD.format(f.t)} ${fHM(f.t)}${D.minLow != null ? ' · coldest low ' + dg(D.minLow) : ''}` : D.hp.length ? `No freeze in the hourly forecast${D.minLow != null ? ' · coldest low ' + dg(D.minLow) : ''}` : 'Loading'; } },
@@ -1328,7 +1367,7 @@ const GROUPS = [
     tz: D => { const f = ST.fire.d; return [D.rhMin != null ? `Lowest RH ${D.rhMin}%` : null, f ? 'SPC fire: ' + (f.d1.map(x => FIREN[x] || x).join(', ') || 'none') : null].filter(Boolean).join(' · ') || 'Loading'; } },
   { id: 'g-sky', w: 'more', n: 'Space and sky', j: 'Sky', ic: 'hz-space', ids: ['space', 'planets', 'sky'], lv: D => lvOf(D, ['Space Weather']),
     tz: () => { const e = skyEvents().find(x => !x.moon && x.p > Date.now()), s = ST.swpc.d; return [e ? `${e.n} ${cd(e.p)}` : null, s && s.kp != null ? 'Kp ' + fx(s.kp, 1) : null].filter(Boolean).join(' · ') || 'Loading'; } },
-  { id: 'g-alm', w: 'more', n: 'Almanac', j: 'Almanac', ic: 'hz-therm', ids: ['almout', 'almcal', 'almgdn', 'almfish', 'almlore', 'almlive'],
+  { id: 'g-alm', w: 'more', n: 'Almanac', j: 'Almanac', ic: 'ui-clock', ids: ['almout', 'almcal', 'almgdn', 'almfish', 'almlore', 'almlive'],
     tz: () => { const c = ST.cpcl.d, fm = fullMoons().find(x => x.t > Date.now()), e = c && c.enso; return [e ? e.st : null, fm ? `${fm.n.split(' (')[0]} ${fMD.format(fm.t)}` : null, 'garden, fishing, lore'].filter(Boolean).join(' · '); } },
   { id: 'g-quake', w: 'more', n: 'Earthquakes', j: 'Quakes', ic: 'hz-wind', ids: ['quake'],
     tz: () => { const d = QD(); if (!d) return 'USGS'; const e = d.q.filter(x => Date.now() - x.t < 864e5 && qRel(x).mi <= 100); return e.length ? `${e.length} within 100 mi today · largest M${Math.max(...e.map(x => x.m)).toFixed(1)}` : 'Quiet nearby today'; } },
@@ -1354,14 +1393,13 @@ function grpHTML(g, D) {
 }
 function vWeather(D) {
   const on = id => !PREFS.hide.includes(id);
-  return setupNudge() + safe(secHero, D) + safe(chgStrip, D) + safe(cdChips, D) + jumps() + safe(headsUpCard, D) + (on('al') ? safe(warnBrief, D) : '')
+  return safe(() => warnBrief(D, on('al')), D) + setupNudge() + safe(secHero, D) + (xOn('chg') ? safe(chgStrip, D) : '') + (xOn('chips') ? safe(cdChips, D) : '') + (xOn('jump') ? jumps() : '') + safe(headsUpCard, D)
     + topOrder().filter(on).map(id => `<div id="sec-${id}">${safe(SEC[id][2], D)}</div>`).join('')
-    + NOWG.map(g => grpHTML(g, D)).join('')
-    + `<div class="endbar"><button class="btn" data-act="go" data-t="more">More: stations, history, journal, sky ›</button><button class="btn" data-act="sset" data-t="brief">Customize</button>${PREFS.hide.length ? `<span class="mute sm">${PREFS.hide.length} section${PREFS.hide.length > 1 ? 's' : ''} hidden</span>` : ''}</div>`;
+    + NOWG.map(g => grpHTML(g, D)).join('');
 }
 /* 4.4: the More tab, everything you read now and then: stations, discussions, storm history, your journal, climate, sky, horoscopes, sources. */
 function vMore(D) {
-  return `<h1 class="stitle home">More</h1>` + MOREG.map(g => grpHTML(g, D)).join('') + `<div class="endbar"><button class="btn" data-act="sset" data-t="brief">Choose what shows</button></div>`;
+  return `<h1 class="stitle home">More</h1>` + MOREG.map(g => grpHTML(g, D)).join('') + `<p class="endln"><button class="lnk" data-act="sset" data-t="brief">Choose what shows</button></p>`;
 }
 const RSITE = () => (PTI() && PTI().radar) || (LX() ? nearRadar(LX().lat, LX().lon) : 'KTLX');
 const RADARS = () => [['local', 'Local', `NWS radar ${RSITE()}`, `https://radar.weather.gov/station/${RSITE().toLowerCase()}/standard`], ['CONUS', 'U.S.', 'U.S. radar', 'https://radar.weather.gov/']];
@@ -1371,17 +1409,12 @@ RIMG.alt = 'NWS radar';
 RIMG.onerror = () => { if (RIMG.parentNode) RIMG.parentNode.classList.add('err'); };
 RIMG.onload = () => { if (RIMG.parentNode) RIMG.parentNode.classList.remove('err'); };
 const radSrc = () => `https://radar.weather.gov/ridge/standard/${PREFS.radar === 'CONUS' ? 'CONUS' : RSITE()}${PREFS.loop ? '_loop' : '_0'}.gif?t=${Math.floor(radT / 60000)}`;
-function reportsLine() {
-  if (!ST.lsr.d) return '';
-  const R = reportsNear(), c = k => R.filter(r => r.type === k).length;
-  return `<p class="sm"><b>SPC storm reports within 75 mi today:</b> ${R.length ? `${R.length} (tornado ${c('Tornado')}, wind ${c('Wind')}, hail ${c('Hail')})` : 'none'} <button class="lnk" data-act="go" data-t="radar">See list</button></p>`;
-}
 function watchLines(D) {
   return D.metro.filter(p => /Watch/.test(p.event) && wnum(p) && ST.ww.d && ST.ww.d[wnum(p)]).map(p => { const w = ST.ww.d[wnum(p)], tp = w.probs[0]; return `<p class="sm"><b>${esc(p.event)} #${w.n}</b> until ${tm(p.ends || p.expires)}${w.pds ? ' · <b class="c4">PDS</b>' : ''}${tp ? ` · ${esc(tp[0])}: ${esc(tp[1])} (${esc(tp[2])})` : ''}</p>`; }).join('');
 }
 function reportsCard() {
-  if (!ST.lsr.d) return card('Storm reports near you', stat('lsr'));
-  const R = reportsNear(), ok = (ST.lsr.d || []).filter(r => r.st === STATE()).length;
+  const R = ST.lsr.d ? reportsNear() : []; if (!R.length) return '';
+  const ok = (ST.lsr.d || []).filter(r => r.st === STATE()).length;
   return card('Storm reports near you', (R.length ? R.slice(0, 15).map((r, i) => det('r' + r.t + i, `<span class="rt">${tm(r.t)}</span><span><b>${r.type}${lsrMag(r) ? ' ' + esc(lsrMag(r)) : ''}</b> · ${esc(r.loc)}</span><span class="mute sm">${r.d} mi from ${esc(r.near)}</span>`, `<p class="sm">${esc(r.county)} County, ${esc(r.st)}. ${esc(r.note)}</p>`, 'rp')).join('') : `<p>No tornado, wind or hail reports within 75 miles of your location since 6 AM.</p>`)
     + `<p class="mute sm">SPC preliminary reports, refreshed every 5 minutes. ${ok} in ${esc(STNAME[STATE()] || 'your state')} today. Times are when each report happened; reports arrive with some delay.</p>`, R.length ? `<span class="n">${R.length}</span>` : '');
 }
@@ -1426,6 +1459,7 @@ const MLAY = {
   lbl: { n: 'Town names', own: 1, d: 1 },
   cty: { n: 'County names', own: 1 },
   lak: { n: 'Lakes', own: 1, d: 1 },
+  scl: { n: 'Color scale', own: 1, d: 1 },
   pl: { n: 'My places', mine: 1, z: 245, d: 1 },
   qk: { n: 'Quakes', mine: 1, z: 244 },
 };
@@ -1516,12 +1550,12 @@ function mapMake(slot) {
   const fine = !!(window.matchMedia && matchMedia('(pointer:fine)').matches);
   MWRAP.innerHTML = `<div class="mapc"></div>
     <button class="rstrip" id="mstrip" data-act="go" data-t="alerts" hidden></button>
-    <div class="rside"><button class="rbtn" data-act="mfull" aria-label="Full screen">${ico('ui-m-full')}</button><button class="rbtn" data-act="mhome" aria-label="Center on your location">${ico('ui-target')}</button>${fine ? `<button class="rbtn" data-act="mzoom" data-t="1" aria-label="Zoom in">${ico('ui-m-plus')}</button><button class="rbtn" data-act="mzoom" data-t="-1" aria-label="Zoom out">${ico('ui-m-minus')}</button>` : ''}</div>
+    <div class="rside"><button class="rbtn rq" data-act="mhelp" aria-label="How to read the map">?</button><button class="rbtn rfs" data-act="mfull" aria-label="Full screen">${ico('ui-m-full')}</button><button class="rbtn" data-act="mhome" aria-label="Center on your location">${ico('ui-target')}</button>${fine ? `<button class="rbtn" data-act="mzoom" data-t="1" aria-label="Zoom in">${ico('ui-m-plus')}</button><button class="rbtn" data-act="mzoom" data-t="-1" aria-label="Zoom out">${ico('ui-m-minus')}</button>` : ''}</div>
     <div class="rscale" id="mscale" aria-hidden="true"></div>
     <div class="rmsg" id="mmsg" hidden role="status"></div>
     <div class="rfoot"><button class="rpill" data-act="mpanel" aria-label="Choose what the map shows"><i id="mfi"></i><span><b id="mfn"></b><small id="fsub"></small></span></button><span class="rplays"><button class="rspd" id="mspd" data-act="mspd" aria-label="Play speed" hidden>1×</button><button class="rplay" id="fplay" data-act="fplay" aria-label="Play">${ico('ui-m-play')}</button></span></div>
     <div class="rtime"><input type="range" id="fslide" min="0" max="10" step="1" value="0" aria-label="Map time"><b id="flbl" class="vh"></b><div class="rdays" id="mdays"></div><div class="rhw"><i class="rsel" aria-hidden="true"></i><div class="rhrs" id="mhrs" aria-hidden="true"></div></div></div>
-    <div class="rscrim" data-act="mpanel" hidden></div><div class="rpanel" id="mpanel" hidden></div>`;
+    <div class="rscrim" data-act="mshut" hidden></div><div class="rpanel" id="mpanel" hidden></div><div class="rhelp" id="mhelp" role="dialog" aria-label="How to read the map" hidden></div>`;
   slot.appendChild(MWRAP); MAPDIV = MWRAP.querySelector('.mapc');
   MAP = L.map(MAPDIV, { center: [PT()[1], PT()[0]], zoom: 8, minZoom: 4, maxZoom: 12, zoomSnap: 0.5, worldCopyJump: false, zoomControl: false });
   MAP.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>'); MAP.attributionControl.addAttribution('Data: NOAA');
@@ -1873,7 +1907,7 @@ const SPCO = { k: '', d: null };
 const SPCC = { TSTM: '#9fd8a4', MRGL: '#4fae57', SLGT: '#ffe066', ENH: '#ffa03c', MDT: '#ff5a5a', HIGH: '#ff6bf5' };
 async function spcDraw(st) {
   if (!ZVL) return; ZVL.clearLayers(); if (!mlOn('spc') || st.k === 'p') return;
-  const x = spcFor(st.t || Date.now()), day = x && x.day <= 3 ? x.day : 1, k = day + '|' + ST.spc.at; if (SPCO.k !== k) { const d = await getJ(`${SPC}outlook/day${day}otlk_cat.lyr.geojson`, null); if (!d) return; SPCO.k = k; SPCO.d = d; }
+  const x = spcFor(st.t || Date.now()), day = x && x.day <= 3 ? x.day : 1, k = (x && x.u || day) + '|' + ST.spc.at; if (SPCO.k !== k) { const d = await getJ(x && x.u ? x.u + 'cat.nolyr.geojson' : `${SPC}outlook/day${day}otlk_cat.lyr.geojson`, null); if (!d) return; SPCO.k = k; SPCO.d = d; }
   ZVL.clearLayers(); (SPCO.d.features || []).forEach(f => {
     const c = String((f.properties || {}).LABEL), col = SPCC[c]; if (!col || !f.geometry || !(f.geometry.coordinates || []).length) return;
     L.geoJSON(f, { pane: 'spcl', interactive: false, style: { color: col, weight: 2.5, opacity: 0.95, dashArray: c === 'TSTM' ? '3 7' : null, fillColor: col, fillOpacity: c === 'TSTM' ? 0 : 0.07 } }).addTo(ZVL);
@@ -1992,17 +2026,17 @@ function mapAttach(D) {
     mapLayers(); mStrip(D); mScale();
     if (MDFOCUS) { const m = mdAll().find(x => x.id === MDFOCUS); MDFOCUS = 0; if (m) { TL.t = Math.max(m.t0, Date.now() + 36e5); MAP.fitBounds(L.latLng(m.lat, m.lon).toBounds(m.r * 2 * 1609.34 * 1.3)); } }
     mBox(); if (!TL.play) mSync(); else mOver(tlStops()[tlCur()]);
-  } catch (e) { slot.innerHTML = `<p class="empty" style="padding:12px">Map unavailable (${esc(e.message)}). Try the NWS loop below.</p>`; }
+  } catch (e) { slot.innerHTML = `<p class="empty" style="padding:12px">Map unavailable (${esc(e.message)}).</p><div class="btns" style="padding:0 12px"><button class="btn" data-act="rmode" data-t="loop">Open the NWS loop</button></div>`; }
 }
-/* The map fills the space between the top bar (and alert banner) and the bottom buttons, with a little of the next card showing */
-function mFit(slot) { const nav = document.querySelector('nav.cmd'), top = slot.getBoundingClientRect().top + scrollY; slot.style.height = Math.max(400, Math.round(innerHeight - top - (nav ? nav.offsetHeight : 0) - 30)) + 'px'; }
+/* 5.2: the map is a page of its own, from the top of the screen (or the alert banner) down to the buttons */
+function mFit(slot) { const nav = document.querySelector('nav.cmd'), top = slot.getBoundingClientRect().top + scrollY; slot.style.height = Math.max(200, Math.round(innerHeight - top - (nav ? nav.offsetHeight : 0))) + 'px'; }
 /* The strongest NWS alert in effect here, always on top of the map */
 function mStrip(D) {
   const e = document.getElementById('mstrip'); if (!e) return; const a = (D.metro || []).filter(p => p.lv >= 2 && /Warning|Watch|Emergency/.test(p.event)).sort((x, y) => y.lv - x.lv || /Tornado/.test(y.event) - /Tornado/.test(x.event))[0];
-  const bn = document.querySelector('.banner.on'); e.hidden = !a || (!!bn && !MWRAP.classList.contains('full')); if (!a) return; e.textContent = `${a.event} until ${tm(a.ends || a.expires)}`; e.style.setProperty('--c', /Tornado|Emergency/.test(a.event) && a.lv >= 3 ? '#d81f2a' : a.lv >= 3 ? '#c25a00' : '#8a6a00');
+  const bn = document.querySelector('.banner.on'); e.hidden = !a || (!!bn && !MWRAP.classList.contains('full') && bn.textContent.includes(a.event)); // a banner about something lesser never hides the warning if (!a) return; e.textContent = `${a.event} until ${tm(a.ends || a.expires)}`; e.style.setProperty('--c', /Tornado|Emergency/.test(a.event) && a.lv >= 3 ? '#d81f2a' : a.lv >= 3 ? '#c25a00' : '#8a6a00');
 }
 function mScale() {
-  const F = MF[mLay()], e = document.getElementById('mscale'), k = mLay() + JSON.stringify(U()); if (!e) return; e.hidden = !F.s; if (!F.s || e._k === k) return; e._k = k;
+  const F = MF[mLay()], e = document.getElementById('mscale'), k = mLay() + JSON.stringify(U()); if (!e) return; e.hidden = !F.s || !mlOn('scl'); if (!F.s || e._k === k) return; e._k = k;
   const s = F.s, v = F.tk.map(t => Array.isArray(t) ? t[0] : t), lo = Math.min(v[0], s[0][0] < 0 ? v[0] : s[0][0]), hi = s[s.length - 1][0], pw = F.pw || 1, y = x => Math.pow(Math.max(0, Math.min(1, (x - lo) / (hi - lo))), pw) * 100;
   const g = []; for (let i = 0; i <= 24; i++) { const x = lo + (hi - lo) * Math.pow(i / 24, 1 / pw); let j = 0; while (j < s.length - 2 && x > s[j + 1][0]) j++; const a = s[j], b = s[j + 1], f = Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))); g.push(`rgba(${[1, 2, 3].map(c => Math.round(a[c] + (b[c] - a[c]) * f)).join()},${Math.max(0.25, (a[4] + (b[4] - a[4]) * f) / 255).toFixed(2)}) ${(i / 24 * 100).toFixed(1)}%`); }
   e.style.width = Array.isArray(F.tk[0]) ? '' : '54px'; e.innerHTML = `<i style="background:linear-gradient(to top,${g.join(',')})"></i>${F.tk.map(t => { const w = Array.isArray(t); return `<b style="bottom:calc(11px + (100% - 22px) * ${(y(w ? t[0] : t) / 100).toFixed(3)})">${esc(w ? t[1] : F.f(t))}</b>`; }).join('')}`;
@@ -2011,13 +2045,17 @@ function mScale() {
 function mPanel(open) {
   const p = document.getElementById('mpanel'), sc = MWRAP && MWRAP.querySelector('.rscrim'); if (!p) return; const top = p.hidden ? 0 : p.scrollTop; p.hidden = sc.hidden = !open; if (!open) return;
   const grp = (t, ks) => `<h4>${t}</h4>${ks.filter(k => k !== 'pl' || WATCH().length).map(k => `<button class="rtg${mlOn(k) ? ' on' : ''}" data-act="ml" data-t="${k}" role="switch" aria-checked="${mlOn(k)}"><span>${MLAY[k].n}</span><i></i></button>`).join('')}`;
-  p.innerHTML = `<div class="rlist">${MORD.map(k => `<button class="${mLay() === k ? 'on' : ''}" data-act="mfl" data-t="${k}" aria-pressed="${mLay() === k}"><i>${ico(MF[k].ic)}</i><span>${MF[k].n}</span></button>`).join('')}</div>${grp('Storms', ['rot', 'stm', 'ltg', 'rep', 'vel', 'md'])}${grp('NWS and SPC areas', ['haz', 'spc'])}${grp('Map details', ['lbl', 'cty', 'pl', 'flow', 'lak', 'sat', 'tmp', 'wnd', 'qk'])}<p class="mute sm">NWS warnings always show. Forecast hours use about 0.1 MB each, only when you look at them.</p>`; p.scrollTop = top;
+  p.innerHTML = `<div class="rlist">${MORD.map(k => `<button class="${mLay() === k ? 'on' : ''}" data-act="mfl" data-t="${k}" aria-pressed="${mLay() === k}"><i>${ico(MF[k].ic)}</i><span>${MF[k].n}</span></button>`).join('')}</div>${grp('Storms', ['rot', 'stm', 'ltg', 'rep', 'vel', 'md'])}${grp('NWS and SPC areas', ['haz', 'spc'])}${grp('Map details', ['lbl', 'cty', 'pl', 'flow', 'lak', 'scl', 'sat', 'tmp', 'wnd', 'qk'])}<p class="mute sm">NWS warnings always show. Forecast hours use about 0.1 MB each, only when you look at them.</p>`; p.scrollTop = top;
 }
-const mPanelShut = () => { const p = document.getElementById('mpanel'); if (!p || p.hidden) return false; mPanel(false); return true; };
+/* The ? sheet: what the symbols mean. The map itself stays clear of explanations. */
+function mHelp(open) { const h = document.getElementById('mhelp'), sc = MWRAP && MWRAP.querySelector('.rscrim'); if (!h) return; if (open) { mPanel(false); h.innerHTML = legend(); h.scrollTop = 0; } h.hidden = sc.hidden = !open; }
+const mPanelShut = () => { const p = document.getElementById('mpanel'), h = document.getElementById('mhelp'); if ((!p || p.hidden) && (!h || h.hidden)) return false; mPanel(false); mHelp(false); return true; };
 function mFull(on) { if (!MWRAP) return; MWRAP.classList.toggle('full', on); document.documentElement.classList.toggle('mapfull', on); const b = MWRAP.querySelector('[data-act="mfull"]'); b.innerHTML = ico(on ? 'ui-m-x' : 'ui-m-full'); b.setAttribute('aria-label', on ? 'Close full screen' : 'Full screen'); setTimeout(() => { if (MAP) { mStrip(D_last); MAP.invalidateSize(false); mBox(); mSync(); } }, 60); }
 /* Buttons on the map */
 function mapAct(a, b) {
   if (a === 'mpanel') { const p = document.getElementById('mpanel'); mPanel(!!p && p.hidden); }
+  else if (a === 'mhelp') mHelp(document.getElementById('mhelp').hidden);
+  else if (a === 'mshut') mPanelShut();
   else if (a === 'mfull') mFull(!MWRAP.classList.contains('full'));
   else if (a === 'mhome') MAP.setView([PT()[1], PT()[0]], 8);
   else if (a === 'mzoom') MAP.setZoom(MAP.getZoom() + +b.dataset.t);
@@ -2029,28 +2067,36 @@ function mapAct(a, b) {
   return true;
 }
 function legend() {
-  const sw = (c, t, k = '') => `<span><i class="${k}" style="background:${c}"></i>${t}</span>`, p = t => `<p class="sm">${t}</p>`;
-  let h = p('<b>Time strip:</b> swipe it to go back an hour or ahead 48 hours, tap a day to jump, or press play. Before Now is real radar. After Now is a forecast: NOAA\'s HRRR model, or the GFS when you zoom far out. The HRRR can be an hour or two and 20 to 50 miles off, so read the pattern, not the exact spot.')
-    + p('<b>Rotation circles</b> sit where radar shows a storm spinning: thin white for weak, yellow for moderate, thick magenta for strong. Dashed circles in forecast hours are places the model makes a storm rotate. ' + ROTNOTE)
-    + p('<b>Storm labels</b> show the biggest threat and NOAA\'s odds of it in the next hour. The white line is the storm\'s path, with dots at 15, 30 and 45 minutes and an arrow at 60.')
-    + `<div class="lgd">${sw('#ff3b3b', 'Tornado warning')}${sw('#ffd23f', 'Severe storm warning')}${sw('#2fd47a', 'Flash flood warning')}${sw('#ff3b3b', 'Tornado report', 'd')}${sw('#3fb6ff', 'Wind report', 'd')}${sw('#2fd47a', 'Hail report', 'd')}${mlOn('qk') ? '<span><i class="h" style="background:#ff3b3b"></i>Quake today</span><span><i class="h" style="background:#ff8a1f"></i>1–3 days</span><span><i class="h" style="background:#ffd23f"></i>3–7 days</span>' : ''}</div>`
-    + p('Tap anywhere for the value there, the nearest station report and the NWS forecast.');
-  if (mlOn('md')) h += `<div class="lgd"><span>Metroid discussions:</span>${[[1, 'Storms'], [3, 'Strong'], [5, 'Severe possible'], [7, 'Severe likely'], [9, 'Dangerous']].map(([l, t]) => `<span><i style="background:${MDCOL(l)}"></i>${l}–${l + 1} ${t}</span>`).join('')}</div>`;
-  if (mlOn('spc')) h += `<div class="lgd"><span>SPC risk outlines:</span>${Object.keys(SPCC).map(c => sw(SPCC[c], CATN[c] || c)).join('')}</div>`;
-  if (mlOn('sat')) h += p(satDay() ? '<b>Satellite:</b> GOES visible clouds, latest picture. It switches to infrared after dark.' : '<b>Satellite:</b> GOES infrared, latest picture. Brighter means colder, taller cloud tops. It switches to visible in daylight.');
-  if (mlOn('tmp') || mlOn('wnd')) h += p(`<b>Stations:</b> latest reports from NOAA surface stations in view; arrows point where the wind blows. ${OBSL.n ? `${OBSL.n} stations, ${OBSL.at ? tm(OBSL.at) : ''}.` : ''} <span id="obsst" class="c2">${esc(OBSL.msg)}</span>`);
-  if (mlOn('vel')) h += p(`<b>Velocity</b> from NWS radar ${esc(VSITE)}: <b class="c0">green</b> moving toward the radar, <b class="c3">red</b> moving away. Bright green and red side by side can mean rotation. Purple has no data.`);
-  if (mlOn('ltg')) h += p('<b>Bolts</b> mark 5-mile squares with lightning in the last 15 minutes; bigger means more strikes.');
-  return h;
+  const row = (sym, t) => `<div class="hk"><i>${sym}</i><p>${t}</p></div>`, sw = (c, k = '') => `<b class="${k}" style="background:${c}"></b>`, svg = b => `<svg viewBox="0 0 28 28" aria-hidden="true">${b}</svg>`;
+  const ring = (c, w, d) => svg(`<circle cx="14" cy="14" r="10" fill="none" stroke="${c}" stroke-width="${w}"${d ? ' stroke-dasharray="4 3"' : ''}/>`);
+  let h = `<div class="hh"><h3>How to read the map</h3><button class="rbtn" data-act="mshut" aria-label="Close">${ico('ui-m-x')}</button></div>
+    <p>Swipe the times at the bottom, tap a day, or press play. Tap anywhere on the map for the value there and the NWS forecast.</p>
+    <h4>Past and forecast</h4>
+    ${row(sw('var(--cy)', 'sq'), '<b>Blue</b> is real: radar for the past hour, up to now.')}${row(sw('var(--or)', 'sq'), "<b>Orange</b> is a forecast from NOAA's HRRR model, or the GFS when you zoom far out. It can be an hour or two and 20 to 50 miles off, so read the pattern, not the exact spot.")}
+    <h4>NWS warnings</h4>
+    ${row(sw('#ff3b3b'), 'Tornado warning')}${row(sw('#ffd23f'), 'Severe thunderstorm warning')}${row(sw('#2fd47a'), 'Flash flood warning')}`;
+  h += '<h4>Storms</h4>';
+  if (mlOn('rot')) h += row(ring('#fff', 2) , '<b>Circle:</b> a storm that is spinning. White is weak, yellow moderate, magenta strong. Dashed circles are places the forecast makes a storm spin. Most spinning storms never make a tornado, and a circle is not a warning: act on NWS warnings.');
+  if (mlOn('stm')) h += row(svg('<path d="M3 24 24 6" stroke="#fff" stroke-width="2.5"/><circle cx="10" cy="18" r="2.6" fill="#fff"/><circle cx="16.5" cy="12.4" r="2.6" fill="#fff"/><path d="m18 5 8-1-2 8z" fill="#fff"/>'), "<b>Line and label:</b> the storm's path, with dots at 15, 30 and 45 minutes and an arrow at 60. The label is its biggest threat and NOAA's odds of it in the next hour.");
+  if (mlOn('ltg')) h += row(svg('<path d="M16 2 6 16h7l-2 10 11-15h-7z" fill="#ffe14d"/>'), '<b>Bolt:</b> lightning in the last 15 minutes, within a 5-mile square. Bigger means more strikes.');
+  if (mlOn('rep')) h += row(sw('#ff3b3b', 'd') + sw('#3fb6ff', 'd') + sw('#2fd47a', 'd'), '<b>Dots:</b> storm reports today. Red tornado, blue wind, green hail.');
+  if (mlOn('vel')) h += row(sw('#2fd47a', 'sq') + sw('#ff3b3b', 'sq'), `<b>Velocity</b> from NWS radar ${esc(VSITE)}: green moves toward the radar, red away. Bright green and red side by side can mean rotation. Purple has no data.`);
+  const x = [];
+  if (mlOn('md')) x.push(row(sw(MDCOL(5)), `<b>Metroid discussion:</b> an area this app is watching, rated 1 to 10. Not an NWS product. ${[[1, 'storms'], [3, 'strong'], [5, 'severe possible'], [7, 'severe likely'], [9, 'dangerous']].map(([l, t]) => `<span class="nb"><b class="d" style="background:${MDCOL(l)}"></b> ${l}–${l + 1} ${t}</span>`).join(' ')}`));
+  if (mlOn('spc')) x.push(row(sw(SPCC.SLGT || '#f6f67b'), `<b>SPC risk outline:</b> ${Object.keys(SPCC).map(c => `<span class="nb"><b class="d" style="background:${SPCC[c]}"></b> ${CATN[c] || c}</span>`).join(' ')}`));
+  if (mlOn('qk')) x.push(row(sw('#ff3b3b', 'd') + sw('#ff8a1f', 'd') + sw('#ffd23f', 'd'), '<b>Quakes:</b> red today, orange 1 to 3 days ago, yellow 3 to 7 days ago.'));
+  if (mlOn('sat') || mLay() === 'sat') x.push(row(sw('#cfd9e0', 'sq'), satDay() ? '<b>Satellite:</b> GOES visible clouds, latest picture. It switches to infrared after dark.' : '<b>Satellite:</b> GOES infrared, latest picture. Brighter means colder, taller cloud tops. It switches to visible in daylight.'));
+  if (mlOn('tmp') || mlOn('wnd')) x.push(row(sw('#ffd23f', 'sq'), `<b>Stations:</b> latest reports from NOAA surface stations in view; arrows point where the wind blows. ${OBSL.n ? `${OBSL.n} stations, ${OBSL.at ? tm(OBSL.at) : ''}.` : ''} <span id="obsst" class="c2">${esc(OBSL.msg)}</span>`));
+  if (x.length) h += '<h4>Also switched on</h4>' + x.join('');
+  return h + `<p class="hn">Pick layers, and switch any of these off, from the ${esc(MF[mLay()].n)} button at the bottom left.</p><h4>Other radar views</h4><div class="btns"><button class="btn" data-act="rmode" data-t="loop">NWS radar loop</button>${LMAPS}</div>`;
 }
 const MSLOT = '<div class="rmap map" id="mapslot"></div>';
 function vRadar(D) {
-  const loop = PREFS.rmode === 'loop' || !window.L, r = RADARS().find(x => x[0] === PREFS.radar) || RADARS()[0]; D_last = D;
-  const sw = window.L ? `<div class="seg"><button class="${loop ? '' : 'on'}" data-act="rmode" data-t="map">Map</button><button class="${loop ? 'on' : ''}" data-act="rmode" data-t="loop">NWS loop</button></div>` : '';
-  if (loop) return card('NWS radar loop', `<div class="segs">${sw}<div class="seg">${RADARS().map(x => `<button class="${x[0] === r[0] ? 'on' : ''}" data-act="radar" data-t="${x[0]}">${x[1]}</button>`).join('')}</div><div class="seg"><button class="${PREFS.loop ? 'on' : ''}" data-act="loop" data-t="1">Animate</button><button class="${PREFS.loop ? '' : 'on'}" data-act="loop" data-t="0">Latest</button></div></div>
+  D_last = D; if (PREFS.rmode !== 'loop' && window.L) return MSLOT;
+  const r = RADARS().find(x => x[0] === PREFS.radar) || RADARS()[0];
+  return safe(warnBrief, D) + card('NWS radar loop', `<div class="segs"><div class="seg">${RADARS().map(x => `<button class="${x[0] === r[0] ? 'on' : ''}" data-act="radar" data-t="${x[0]}">${x[1]}</button>`).join('')}</div><div class="seg"><button class="${PREFS.loop ? 'on' : ''}" data-act="loop" data-t="1">Animate</button><button class="${PREFS.loop ? '' : 'on'}" data-act="loop" data-t="0">Latest</button></div></div>
     <div class="radar" id="radslot"><span>Radar image unavailable. Retrying…</span></div>
-    <p class="mute sm">${esc(r[2])}, reloaded every 2 minutes while this tab is open (last ${tm(radT)}). Outlines are active warnings: red tornado, yellow severe thunderstorm, green flash flood.</p><a class="btn" href="${r[3]}">Open full NWS radar ↗</a>`, '', 's-radar', null) + safe(warnBrief, D) + prLive() + reportsCard();
-  return MSLOT + safe(warnBrief, D) + prLive() + card('How to read the map', `${legend()}<div class="segs">${sw}</div><div class="btns">${LMAPS}</div>`, '', 's-rhelp') + reportsCard();
+    <p class="mute sm">${esc(r[2])}, reloaded every 2 minutes while this tab is open (last ${tm(radT)}). Outlines are active warnings: red tornado, yellow severe thunderstorm, green flash flood.</p><div class="btns">${window.L ? '<button class="btn" data-act="rmode" data-t="map">Back to the map</button>' : ''}<a class="btn" href="${r[3]}">Open full NWS radar ↗</a></div>`, '', 's-radar', null);
 }
 
 /* ---------- shelter ---------- */
@@ -2084,25 +2130,25 @@ const ACAT = [['cat_severe', 'Tornado and severe storms', 'Tornado and severe th
 const HZP = () => jparse(nat('hazardPrefs')) || {};
 const SPEAKN = { off: 'Off', warn: 'Warnings', watch: 'Warnings and watches', all: 'Everything' };
 const SETS = [
-  { g: 'Your location', id: 'loc', n: 'Location', ic: 'ui-pin', c: '#3fe0ff', sub: () => FOLLOW ? (ME && ME.name ? 'Current location · near ' + ME.name : 'Current location') : LX() ? LNF() : 'Not set', body: () => spanel('', sbody(`<p class="sm">The forecast, radar, stations, the widget and the tornado alarm follow this one spot.</p>${locPicker()}`)) + watchPanel() },
-  { g: 'Alerts', id: 'notif', n: 'Alert notifications', ic: 'ui-bell', c: '#ff8a1f', sub: () => { const h = HZP(), sn = nat('snoozeUntil'); if (h.lv_warn === undefined) return 'Android app only'; const lv = ALV.filter(([k]) => h[k] !== false).length, ct = ACAT.filter(([k]) => h[k] !== false).length; return (sn > Date.now() ? `Snoozed until ${tm(sn)} · ` : '') + `${lv} of 4 levels · ${ct} of 9 types`; }, body: setNotif },
-  { g: 'Alerts', id: 'heads', n: 'Heads-ups', ic: 'hz-bolt', c: '#ffd23f', sub: () => { const h = HZP(); const a = [h.hailOn && 'hail', h.windOn && 'wind', h.mdOn && 'SPC watch likely', h.ltgOn && 'lightning', h.auroraOn && 'aurora', h.rainAlerts && 'rain', h.frzOn && 'freeze', h.gustOn && 'gusts', h.heatOn && 'heat', h.swingOn && 'swings'].filter(Boolean), t = a.join(', '); return h.hailOn === undefined ? 'Android app only' : a.length ? t.charAt(0).toUpperCase() + t.slice(1) : 'All off'; }, body: setHeads },
-  { g: 'Alerts', id: 'alarm', n: 'Tornado alarm and shelter', ic: 'hz-tornado', c: '#ff4646', sub: () => (PREFS.alarm !== false ? 'Alarm on' : 'Alarm off') + (PREFS.safe ? ' · safe spot saved' : ''), body: setAlarm },
-  { g: 'Alerts', id: 'storm', n: 'Storm mode', ic: 'hz-severe', c: '#c45cff', sub: () => { const u = nat('stormUntil'), h = HZP(); if (u === null) return 'Android app only'; return (u > Date.now() ? `On until ${tm(u)}` : 'Off') + (h.autoStorm ? ' · starts by itself' : ''); }, body: setStorm },
-  { g: 'Alerts', id: 'speak', n: 'Spoken alerts', ic: 'ui-speak', c: '#2fd47a', sub: () => { const h = HZP(); return h.speak === undefined ? 'Android app only' : SPEAKN[h.speak] || 'Warnings'; }, body: setSpeak },
-  { g: 'App', id: 'look', n: 'Look and units', ic: 'ui-pal', c: '#4da3ff', sub: () => `${({ dark: 'Dark', light: 'Light', system: DESK ? 'Match Windows' : 'Match phone', hc: 'High contrast' })[PREFS.theme || 'dark']} · ${isC() ? '°C' : '°F'} · ${wu()} · ${isMM() ? 'mm' : 'in'} · ${U().h24 ? '24-hour' : '12-hour'}`, body: () => lookPanel() },
-  { g: 'App', id: 'brief', n: 'Layout and sections', ic: 'ui-grid', c: '#3fe0ff', sub: () => PREFS.hide.length ? `${PREFS.hide.length} section${PREFS.hide.length > 1 ? 's' : ''} hidden` : 'Showing every section', body: setBrief },
-  { g: 'App', id: 'morning', n: 'Morning briefing and widget', ic: 'ui-clock', c: '#ffc44d', sub: () => { const m = nat('morning'); return m === null ? 'Android app only' : m < 0 ? 'Morning briefing off' : `Every day at ${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} AM`; }, body: setMorning },
-  { g: 'Help', id: 'update', n: 'App updates', ic: 'ui-dl', c: '#3fe0ff', sub: () => { const u = jparse(nat('updateInfo')); if (!u) return 'Android app only'; const r = UPDR || u.last; return `Version ${u.have}${r && r.state === 'new' ? ' · update ready' : u.auto ? ' · tells you about updates' : ''}`; }, bad: () => { const u = jparse(nat('updateInfo')), r = UPDR || (u && u.last); return !!r && ['new', 'waiting', 'permission'].includes(r.state); }, body: setUpdate },
-  { g: 'Help', id: 'health', n: 'System health', ic: 'ui-shield', c: '#2fd47a', sub: () => { const n = healthIssues(); return healthRows() ? (n ? `${n} thing${n > 1 ? 's' : ''} need attention` : 'Everything is set') : 'Android app only'; }, bad: () => healthIssues() > 0, body: setHealth },
-  { g: 'Help', id: 'setup', n: 'Setup checklist', ic: 'ui-list', c: '#86a8b8', sub: () => 'Walk through the important settings again', go: 'setup' },
-  { g: 'Help', id: 'news', n: "What's new", ic: 'ui-star', c: '#3fe0ff', dot: () => newsUnseen(), sub: () => `Version ${CHANGES[0].v}: ${CHANGES[0].t}`, body: setNews },
-  { g: 'App', id: 'backup', n: 'Back up and restore', ic: 'ui-dl', c: '#2fd47a', sub: () => { const a = store.get('bkAt'); return a ? `Last saved ${fMD.format(a)}` : 'Save everything to a file'; }, body: setBackup },
-  { g: 'Help', id: 'about', n: 'About and data sources', ic: 'ui-info', c: '#86a8b8', sub: () => `Version ${VER || nat('version') || '—'} · NOAA, ECMWF and pollen data`, body: setAbout },
+  { g: 'Your location', id: 'loc', n: 'Location', ic: 'ui-pin', sub: () => FOLLOW ? (ME && ME.name ? 'Current location · near ' + ME.name : 'Current location') : LX() ? LNF() : 'Not set', body: () => spanel('', sbody(`<p class="sm">The forecast, radar, stations, the widget and the tornado alarm follow this one spot.</p>${locPicker()}`)) + watchPanel() },
+  { g: 'Alerts', id: 'notif', n: 'Alert notifications', ic: 'ui-bell', sub: () => { const h = HZP(), sn = nat('snoozeUntil'); if (h.lv_warn === undefined) return 'Android app only'; const lv = ALV.filter(([k]) => h[k] !== false).length, ct = ACAT.filter(([k]) => h[k] !== false).length; return (sn > Date.now() ? `Snoozed until ${tm(sn)} · ` : '') + `${lv} of 4 levels · ${ct} of 9 types`; }, body: setNotif },
+  { g: 'Alerts', id: 'heads', n: 'Heads-ups', ic: 'hz-bolt', sub: () => { const h = HZP(); const a = [h.hailOn && 'hail', h.windOn && 'wind', h.mdOn && 'SPC watch likely', h.ltgOn && 'lightning', h.auroraOn && 'aurora', h.rainAlerts && 'rain', h.frzOn && 'freeze', h.gustOn && 'gusts', h.heatOn && 'heat', h.swingOn && 'swings'].filter(Boolean), t = a.join(', '); return h.hailOn === undefined ? 'Android app only' : a.length ? t.charAt(0).toUpperCase() + t.slice(1) : 'All off'; }, body: setHeads },
+  { g: 'Alerts', id: 'alarm', n: 'Tornado alarm and shelter', ic: 'hz-tornado', sub: () => (PREFS.alarm !== false ? 'Alarm on' : 'Alarm off') + (PREFS.safe ? ' · safe spot saved' : ''), body: setAlarm },
+  { g: 'Alerts', id: 'storm', n: 'Storm mode', ic: 'hz-severe', sub: () => { const u = nat('stormUntil'), h = HZP(); if (u === null) return 'Android app only'; return (u > Date.now() ? `On until ${tm(u)}` : 'Off') + (h.autoStorm ? ' · starts by itself' : ''); }, body: setStorm },
+  { g: 'Alerts', id: 'speak', n: 'Spoken alerts', ic: 'ui-speak', sub: () => { const h = HZP(); return h.speak === undefined ? 'Android app only' : SPEAKN[h.speak] || 'Warnings'; }, body: setSpeak },
+  { g: 'App', id: 'look', n: 'Look and units', ic: 'ui-pal', sub: () => `${({ dark: 'Dark', light: 'Light', system: DESK ? 'Match Windows' : 'Match phone', hc: 'High contrast' })[PREFS.theme || 'dark']} · ${isC() ? '°C' : '°F'} · ${wu()} · ${isMM() ? 'mm' : 'in'} · ${U().h24 ? '24-hour' : '12-hour'}`, body: () => lookPanel() },
+  { g: 'App', id: 'brief', n: 'What shows', ic: 'ui-grid', sub: () => { const n = PREFS.hide.length + Object.keys(XT).filter(k => !xOn(k)).length; return n ? `${n} item${n > 1 ? 's' : ''} switched off` : 'Everything is on'; }, body: setBrief },
+  { g: 'App', id: 'morning', n: 'Morning briefing and widget', ic: 'ui-clock', sub: () => { const m = nat('morning'); return m === null ? 'Android app only' : m < 0 ? 'Morning briefing off' : `Every day at ${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} AM`; }, body: setMorning },
+  { g: 'Help', id: 'update', n: 'App updates', ic: 'ui-dl', dot: () => newsUnseen(), sub: () => { const u = jparse(nat('updateInfo')); if (!u) return 'Android app only'; const r = UPDR || u.last; return `Version ${u.have}${r && r.state === 'new' ? ' · update ready' : u.auto ? ' · tells you about updates' : ''}`; }, bad: () => { const u = jparse(nat('updateInfo')), r = UPDR || (u && u.last); return !!r && ['new', 'waiting', 'permission'].includes(r.state); }, body: setUpdate },
+  { g: 'Help', id: 'health', n: 'System health', ic: 'ui-shield', sub: () => { const n = healthIssues(); return healthRows() ? (n ? `${n} thing${n > 1 ? 's' : ''} need attention` : 'Everything is set') : 'Android app only'; }, bad: () => healthIssues() > 0, body: setHealth },
+  { hid: 1, g: 'Help', id: 'setup', n: 'Setup checklist', ic: 'ui-list', sub: () => 'Walk through the important settings again', go: 'setup' },
+  { hid: 1, g: 'Help', id: 'news', n: "What's new", ic: 'ui-star', sub: () => `Version ${CHANGES[0].v}: ${CHANGES[0].t}`, body: setNews },
+  { g: 'App', id: 'backup', n: 'Back up and restore', ic: 'ui-dl', sub: () => { const a = store.get('bkAt'); return a ? `Last saved ${fMD.format(a)}` : 'Save everything to a file'; }, body: setBackup },
+  { g: 'Help', id: 'about', n: 'About and data sources', ic: 'ui-info', sub: () => 'NOAA, ECMWF, USGS and pollen data', body: setAbout },
 ];
 if (DESK) {
   ['heads', 'storm', 'speak', 'morning', 'health'].forEach(id => { const i = SETS.findIndex(x => x.id === id); if (i >= 0) SETS.splice(i, 1); });
-  SETS.splice(SETS.findIndex(x => x.id === 'brief') + 1, 0, { g: 'App', id: 'desk', n: 'Windows app', ic: 'ui-sliders', c: '#3fe0ff', sub: () => (nat('deskGet', 'autostart') ? 'Starts with Windows' : 'Starts when you open it') + (nat('deskGet', 'tray') !== false ? ' · stays in the tray' : ' · closes fully'), body: setDesk });
+  SETS.splice(SETS.findIndex(x => x.id === 'brief') + 1, 0, { g: 'App', id: 'desk', n: 'Windows app', ic: 'ui-sliders', sub: () => (nat('deskGet', 'autostart') ? 'Starts with Windows' : 'Starts when you open it') + (nat('deskGet', 'tray') !== false ? ' · stays in the tray' : ' · closes fully'), body: setDesk });
 }
 function setDesk() {
   const g = k => nat('deskGet', k), pl = jparse(nat('deskPoll'));
@@ -2156,14 +2202,15 @@ function setSpeak() {
     + tg2('data-hz="speakCarOnly"', !!h.speakCarOnly, 'Only through car or headphones', 'Stay quiet unless Bluetooth audio or headphones are connected.') + tg2('data-hz="speakSilent"', !!h.speakSilent, 'Speak on silent', 'Tornado warnings are always spoken, even on silent.') + sbody('<div class="btns"><button class="btn" data-act="speaktest">Test the voice</button></div>'));
 }
 function fxPanel() {
-  const p = FXP(), seg = (k, cur, opts) => sseg(k, cur, opts, 'fx');
-  return spanel('Reactive weather theme', sbody(`${seg('on', p.on ? 1 : 0, [[1, 'On'], [0, 'Off']])}<p class="sm mute">The screen reacts to the weather at your location: rain, drizzle, downpours, thunderstorms with lightning, snow, blowing snow, sleet, freezing rain, hail, fog, haze, smoke and dust, wind, heat shimmer, frost on the edges, clouds, sunshine, and stars and the moon at night. A glow pulses at the edges during a warning here.</p>`
-    + (p.on ? `<p class="sgh">Strength</p>${seg('str', p.str, [['subtle', 'Subtle'], ['full', 'Full']])}<p class="sgh">Seasonal decorations</p>${seg('deco', p.deco ? 1 : 0, [[1, 'On'], [0, 'Off']])}<p class="sm mute">Holiday lights in December, icicles in winter, flowers and petals in spring, fireflies on summer nights, falling leaves in autumn, plus Valentine's, St. Patrick's, Fourth of July fireworks, Halloween and New Year's.</p>
-      <p class="sgh">Preview weather</p>${seg('prev', p.prev, [['live', 'Live'], ['rain', 'Rain'], ['storm', 'Storm'], ['snow', 'Snow'], ['ice', 'Ice'], ['hail', 'Hail'], ['fog', 'Fog'], ['smoke', 'Smoke'], ['wind', 'Wind'], ['heat', 'Heat'], ['frost', 'Frost'], ['clear', 'Sunny'], ['cloudy', 'Cloudy'], ['night', 'Night']])}
-      ${p.deco ? `<p class="sgh">Preview decorations</p>${seg('dprev', p.dprev, [['live', 'Today'], ['xmas', 'Holiday lights'], ['newyear', 'New Year'], ['ice', 'Icicles'], ['valentine', 'Valentine'], ['spring', 'Spring'], ['stpat', 'St. Patrick'], ['summer', 'Summer'], ['july4', 'July 4'], ['autumn', 'Autumn'], ['halloween', 'Halloween']])}` : ''}` : '')),
-    PREFS.theme === 'hc' ? 'Turned off while the high-contrast theme is on.' : 'Previews go back to the live weather after 3 minutes, and show on your home-screen widgets too. Effects pause on the radar map and when the app is in the background; your phone\'s "remove animations" setting freezes them. Widgets show the same theme and decorations as a still picture.');
+  const p = FXP(), seg = (k, cur, opts) => sseg(k, cur, opts, 'fx'), any = p.on || p.wid;
+  return spanel('Weather effects', tg2('data-fx="on"', !!p.on, 'Moving weather behind the cards', 'Rain, snow, fog, wind, stars and more, matching the weather here. Edges glow during a warning.')
+      + (p.on ? tg2('data-fx="deco"', !!p.deco, 'Seasonal decorations', 'Holiday lights in December, icicles, flowers, falling leaves and other holidays.') : '')
+      + (DESK ? '' : tg2('data-fx="wid"', !!p.wid, 'Weather picture on home-screen widgets', 'A still picture that matches the weather.') + (p.wid ? tg2('data-fx="wdeco"', !!p.wdeco, 'Decorations on widgets') : ''))
+      + (any ? sbody(`${p.on ? `<p class="sgh">Strength</p>${seg('str', p.str, [['subtle', 'Subtle'], ['full', 'Full']])}` : ''}${det('fxprev', 'Preview', `${seg('prev', p.prev, [['live', 'Live'], ['rain', 'Rain'], ['storm', 'Storm'], ['snow', 'Snow'], ['ice', 'Ice'], ['hail', 'Hail'], ['fog', 'Fog'], ['smoke', 'Smoke'], ['wind', 'Wind'], ['heat', 'Heat'], ['frost', 'Frost'], ['clear', 'Sunny'], ['cloudy', 'Cloudy'], ['night', 'Night']])}${p.deco || p.wdeco ? `<p class="sgh">Decorations</p>${seg('dprev', p.dprev, [['live', 'Today'], ['xmas', 'Holiday lights'], ['newyear', 'New Year'], ['ice', 'Icicles'], ['valentine', 'Valentine'], ['spring', 'Spring'], ['stpat', 'St. Patrick'], ['summer', 'Summer'], ['july4', 'July 4'], ['autumn', 'Autumn'], ['halloween', 'Halloween']])}` : ''}<p class="sm mute">Previews go back to the live weather after 3 minutes.</p>`)}`) : ''),
+    PREFS.theme === 'hc' ? 'Turned off while the high-contrast theme is on.' : '');
 }
 function powPanel() {
+  if (!FXP().on) return '';
   const p = FXP(), lv = POW.level, st = fxStill();
   const now = lv >= 0 ? `Battery ${lv}%${POW.plug ? ', charging' : ''}${POW.save ? ', battery saver on' : ''}. ${!p.on || PREFS.theme === 'hc' ? 'Weather effects are off.' : st ? 'Effects are holding still right now.' : 'Effects are moving.'}` : '';
   return spanel('Battery saving', sbody(`${sseg('pow', p.pow === 'off' ? 'off' : 'auto', [['auto', 'Auto'], ['off', 'Always animate']], 'fx')}<p class="sm mute">Auto: weather effects hold still (decorations too) when your phone's battery saver is on, when the battery is at 20% or less and not charging, and after 2 minutes without a touch. Touch the screen to start them again. With battery saver on, the open app also refreshes non-urgent data half as often; alerts, storm discussions and watch details keep their normal pace.</p>${now ? `<p class="sm">${esc(now)}</p>` : ''}`),
@@ -2173,19 +2220,22 @@ function lookPanel() {
   const u = U(), seg = (k, cur, opts) => sseg(k, cur, opts, 'look');
   const ts = nat('textScale');
   return spanel('Theme', sbody(seg('theme', PREFS.theme || 'dark', [['dark', 'Dark'], ['light', 'Light'], ['hc', 'High contrast'], ['system', DESK ? 'Match Windows' : 'Match phone']])), 'High contrast uses pure black, white text and brighter colors, with the weather backgrounds turned off.')
-    + spanel('Data use', tg2('data-pref="wifiOnly"', !!PREFS.wifiOnly, 'Forecast maps and storm models on Wi-Fi only', 'The forecast hours on the Radar map (about 0.1 MB each, only the ones you look at), the HRRR model behind the storm odds (about 5 MB each time it loads, on stormy days) and the storm ensemble (about 10 MB per run, on stormy days) download only on Wi-Fi. Live radar always works. Rotation circles use up to 0.7 MB every 2 minutes (5 on cell data), only while the map is open and storms are near.'))
-    + spanel('Cards', sbody(`<p class="sgh">Explanations</p>${seg('ex', PREFS.ex === 'show' ? 'show' : 'tap', [['tap', 'Behind the ⓘ button'], ['show', 'Always show']])}<p class="sm mute">Tap a card's title to fold it to one line; the app remembers. Long "how this works" notes sit behind the small ⓘ on each card.</p><div class="btns"><button class="btn" data-act="ccall">Unfold every card</button></div>`))
+    + spanel('Cards', sbody(`<p class="sgh">Explanations</p>${seg('ex', PREFS.ex === 'show' ? 'show' : 'tap', [['tap', 'Behind the ? button'], ['show', 'Always show']])}<p class="sm mute">Tap a card's title to fold it to one line; the app remembers. Notes on how things work sit behind the ? on each card.</p><div class="btns"><button class="btn" data-act="ccall">Unfold every card</button></div>`))
     + fxPanel() + powPanel()
     + (ts === null ? '' : spanel('Text size', sbody(seg('ts', ts, [[85, 'Smaller'], [100, DESK ? 'Normal' : 'Phone default'], [115, 'Larger'], [130, 'Largest']])), (DESK ? 'Zooms the whole app.' : 'On top of your phone\'s own font size setting.')))
-    + spanel('Units', sbody(`<p class="sgh">Temperature</p>${seg('t', u.t || 'F', [['F', '°F'], ['C', '°C']])}<p class="sgh">Wind</p>${seg('w', u.w || 'mph', [['mph', 'mph'], ['kmh', 'km/h'], ['ms', 'm/s']])}<p class="sgh">Rain and snow</p>${seg('r', u.r || 'in', [['in', 'inches'], ['mm', 'mm / cm']])}<p class="sgh">Pressure</p>${seg('p', isHPa() ? 'hPa' : 'inHg', [['inHg', 'inHg'], ['hPa', 'hPa (mb)']])}<p class="sgh">Clock</p>${seg('h24', !!u.h24, [[false, '12-hour'], [true, '24-hour']])}`), 'Readings, charts, the widget and notification times follow these. NWS forecast text and alert wording stay as NWS writes them.');
+    + spanel('Units', sbody(`<p class="sgh">Temperature</p>${seg('t', u.t || 'F', [['F', '°F'], ['C', '°C']])}<p class="sgh">Wind</p>${seg('w', u.w || 'mph', [['mph', 'mph'], ['kmh', 'km/h'], ['ms', 'm/s']])}<p class="sgh">Rain and snow</p>${seg('r', u.r || 'in', [['in', 'inches'], ['mm', 'mm / cm']])}<p class="sgh">Pressure</p>${seg('p', isHPa() ? 'hPa' : 'inHg', [['inHg', 'inHg'], ['hPa', 'hPa (mb)']])}<p class="sgh">Clock</p>${seg('h24', !!u.h24, [[false, '12-hour'], [true, '24-hour']])}`), 'Readings, charts, the widget and notification times follow these. NWS forecast text and alert wording stay as NWS writes them.')
+    + spanel('Data use', tg2('data-pref="wifiOnly"', !!PREFS.wifiOnly, 'Forecast maps and storm models on Wi-Fi only', 'The forecast hours on the Radar map (about 0.1 MB each, only the ones you look at), the HRRR model behind the storm odds (about 5 MB each time it loads, on stormy days) and the storm ensemble (about 10 MB per run, on stormy days) download only on Wi-Fi. Live radar always works. Rotation circles use up to 0.7 MB every 2 minutes (5 on cell data), only while the map is open and storms are near.'));
 }
 function setBrief() {
-  const tabs = [['weather', 'Now'], ['radar', 'Radar'], ['euro', 'Storms'], ['alerts', 'Alerts'], ['more', 'More']];
-  const ord = topOrder();
-  return spanel('Opening tab', sbody(sseg('start', PREFS.start, tabs, 'start')))
-    + spanel('Order on Now', ord.map((id, i) => `<div class="ordrow"><span>${esc(SEC[id][1])}</span><button class="chip" data-act="ordmv" data-t="${id}" data-k="-1"${i ? '' : ' disabled'} aria-label="Move ${esc(SEC[id][1])} up">▲</button><button class="chip" data-act="ordmv" data-t="${id}" data-k="1"${i < ord.length - 1 ? '' : ' disabled'} aria-label="Move ${esc(SEC[id][1])} down">▼</button></div>`).join(''), 'The cards between the summary and the folding groups, top to bottom.')
-    + [['Now: top', ['al', ...TOPS]], ...NOWG.map(g => ['Now: ' + g.n, g.ids]), ...MOREG.map(g => ['More: ' + g.n, g.ids])].map(([gn, ids]) => spanel(esc(gn), ids.map(id => tg2(`data-sec="${id}"`, !PREFS.hide.includes(id), esc(SEC[id][1]))).join(''))).join('')
-    + spanel('', sbody('<div class="btns"><button class="btn" data-act="showall">Show all</button><button class="btn" data-act="nosky">Hide sky and horoscopes</button></div>'));
+  const tabs = [['weather', 'Now'], ['radar', 'Radar'], ['euro', 'Storms'], ['alerts', 'Alerts'], ['more', 'More']], ord = topOrder();
+  const xt = g => Object.keys(XT).filter(k => XT[k].g === g).map(k => [`data-show="${k}"`, xOn(k), XT[k].n, XT[k].x]), sec = ids => ids.map(id => [`data-sec="${id}"`, !PREFS.hide.includes(id), SEC[id][1]]);
+  const sub = G => G.flatMap(g => g.ids.length > 1 ? [g.n, ...sec(g.ids)] : sec(g.ids));
+  const grp = (k, n, A, foot = '') => { const L = A.filter(Array.isArray), on = L.filter(x => x[1]).length; return `${det('ws-' + k, `<span><b>${esc(n)}</b><small>${on === L.length ? `All ${L.length} on` : `${on} of ${L.length} on`}</small></span>`, A.map(x => Array.isArray(x) ? tg2(x[0], x[1], esc(x[2]), x[3] ? esc(x[3]) : '') : `<p class="sgh">${esc(x)}</p>`).join('') + (foot ? `<p class="sfoot">${foot}</p>` : ''))}`; };
+  return spanel('Open the app on', sbody(sseg('start', PREFS.start, tabs, 'start')))
+    + `<section class="spanel fold"><h3>Switch on or off</h3>${grp('cur', 'Current conditions', xt('cur'))}${grp('now', 'Cards on Now', [...sec(ord), ...xt('now'), ...sec(['al'])], 'Warnings always show at the top of Now, and every alert is always on the Alerts tab.')}${grp('grp', 'Folding sections on Now', sub(NOWG))}${grp('euro', 'Storms tab', xt('euro'))}${grp('alerts', 'Alerts tab', xt('alerts'), "NWS alerts can't be switched off here.")}${grp('more', 'More tab', sub(MOREG))}</section>`
+    + spanel('', sbody('<div class="btns"><button class="btn" data-act="simple">Simple layout</button><button class="btn" data-act="showall">Show everything</button></div>'), 'Simple layout is how a new install starts.')
+    + spanel('', sgo('Radar layers and symbols', 'Storm paths, rotation circles, lightning, town names and more', 'maplay', '') + sgo('Weather effects and decorations', 'Moving rain, snow and holiday lights', 'sset', 'look'))
+    + spanel('Order on Now', ord.map((id, i) => `<div class="ordrow"><span>${esc(SEC[id][1])}</span><button class="chip" data-act="ordmv" data-t="${id}" data-k="-1"${i ? '' : ' disabled'} aria-label="Move ${esc(SEC[id][1])} up">▲</button><button class="chip" data-act="ordmv" data-t="${id}" data-k="1"${i < ord.length - 1 ? '' : ' disabled'} aria-label="Move ${esc(SEC[id][1])} down">▼</button></div>`).join(''));
 }
 function setMorning() {
   const m = nat('morning');
@@ -2196,7 +2246,7 @@ function setMorning() {
 function setHealth() {
   const R = healthRows(); if (!R) return spanel('', sbody('<p class="sm mute">System health works in the Android app.</p>'));
   const bad = R.filter(r => !r[0]).length;
-  return spanel('', sbody(`<p class="sm"><b class="${bad ? 'c2' : 'c0'}">${bad ? `${bad} thing${bad > 1 ? 's' : ''} could delay or block alerts` : 'Everything is set for alerts to reach you'}</b></p>`) + `<div class="hlist sh">${R.map(([ok, n, d, a]) => `<div class="hrow"><i class="${ok ? 'ok' : 'bad'}" aria-label="${ok ? 'OK' : 'Needs attention'}"></i><div><b>${n}</b><span>${d}</span></div>${a}</div>`).join('')}</div>` + sbody('<div class="btns"><button class="btn" data-act="checknow">Run a check now</button><button class="btn" data-act="oset" data-t="app">App settings</button></div>')) + battGuide();
+  return spanel('', sbody(`<p class="sm"><b class="${bad ? 'c2' : 'c0'}">${bad ? `${bad} thing${bad > 1 ? 's' : ''} could delay or block alerts` : 'Everything is set for alerts to reach you'}</b></p>`) + `<div class="hlist sh">${R.map(([ok, n, d, a]) => `<div class="hrow"><i class="${ok ? 'ok' : 'bad'}" aria-label="${ok ? 'OK' : 'Needs attention'}"></i><div><b>${n}</b><span>${d}</span></div>${a}</div>`).join('')}</div>` + sbody('<div class="btns"><button class="btn" data-act="checknow">Run a check now</button><button class="btn" data-act="oset" data-t="app">App settings</button></div>')) + spanel('', sgo('Setup checklist', 'Walk through the important settings again', 'go', 'setup')) + battGuide();
 }
 /* 4.6: phone makers add their own battery savers on top of Android's; these steps keep alerts coming. */
 const BATT = {
@@ -2222,10 +2272,19 @@ function setUpdate() {
   return spanel(DESK ? 'This computer' : 'This phone', sbody(`<p class="sm">Installed: <b>version ${esc(u.have)}</b></p>${r ? `<p class="sm"><b class="${col}">${esc(r.msg)}</b></p><p class="mute sm">Last check ${ago(r.at)}</p>` : '<p class="mute sm">Not checked yet.</p>'}<div class="btns"><button class="btn" data-act="updcheck"${UPDBUSY ? ' disabled' : ''}>${UPDBUSY ? 'Checking GitHub…' : 'Check for update now'}</button>${st === 'new' ? '<button class="btn" data-act="oset" data-t="download">Download the update</button>' : ''}</div>`))
     + (DESK ? spanel('How updates install', sbody('<p class="sm">Click <b>Download the update</b>. Your browser downloads MetroidWeather-Windows-Setup.exe; run it and it updates the app in place. Settings, places and everything the app learned stay.</p><p class="sm mute">Windows may say "Windows protected your PC" because the installer isn\'t signed with a paid certificate: click <b>More info</b>, then <b>Run anyway</b>.</p>')) : spanel('How updates install', sbody('<p class="sm">Tap <b>Download the update</b> (or the "ready" notification). Your browser downloads MetroidWeather.apk; open it and tap <b>Update</b>. Settings, places, your journal and everything the app learned stay.</p><p class="sm mute">Since 4.6 the app never downloads or installs anything by itself. Google Play Protect treats apps from outside the Play Store that install their own updates as harmful, and blocked them.</p>')))
     + spanel('Notify me', tg2('data-hz="autoUpdate"', !!u.auto, 'Tell me when an update is ready', 'Checks GitHub every few hours and when you open the app, then sends one notification per new version.'))
-    + spanel('Where updates come from', sbody('<p class="sm">The newest build on your GitHub release (Witheredxfoxy/Metroid-Weather). Upload a new project zip there as usual; about a minute after GitHub finishes building, the app can see it.</p>'));
+    + spanel('', sgo("What's new", `Version ${CHANGES[0].v}: ${CHANGES[0].t}`, 'sset', 'news'));
 }
 /* ---------- 4.5: What's new, every version in short (newest first) ---------- */
 const CHANGES = [
+  { v: '5.2', d: 'Dec 2026', t: 'A cleaner app', i: [
+    'Safety: active NWS warnings are now the first thing on Now, and nothing can switch them off.',
+    'Safety: from about 11:45 PM to 6 AM the app had no SPC outlook for storms that same night. It now keeps tonight\'s outlook until 6 AM.',
+    'The radar is a page of its own. Tap ? in the corner for what the symbols mean, and for the NWS radar loop.',
+    'Nothing shown twice. Next hour, live storms, storm reports, Metroid discussions and days 3 to 5 appear only when there is something to show.',
+    'New: Settings, What shows. A switch for every card, each reading on Now and each part of the Storms and Alerts tabs, plus Simple layout and Show everything.',
+    'A plainer look: one typeface, flat cards, and strong color mostly for warnings. Explanations open from the ? on each card.',
+    'Off until you switch them on: horoscopes, the confidence table, the readiness score, shortcut buttons, moving weather effects and decorations. Widgets keep the look they had.',
+  ] },
   { v: '5.1', d: 'Dec 2026', t: 'A whole new radar', i: [
     'One big map replaces Live, Next 48 h and Last hour. It fills the screen, with a full-screen button. Swipe the day and hour strip to go back an hour or ahead 48 hours, or press play.',
     'Tap the round button at the bottom left for 13 layers: radar, temperature, feels like, rain total, clouds, satellite, wind, gusts, storm fuel, humidity, air pressure, snow depth and smoke. All of it is NOAA data.',
@@ -2424,17 +2483,17 @@ function backupAct(a) {
 }
 
 function setAbout() {
-  return spanel('Metroid Weather', sbody(`<p class="sm">Version ${esc(VER || nat('version') || '—')}. Built from the Blake Command Pack.</p>`))
+  return spanel('Metroid Weather', sbody(`<p class="sm">Version ${esc(VER || nat('version') || '—')}. Built from the Blake Command Pack.</p>`) + (DESK ? sgo('Setup checklist', 'Walk through the important settings again', 'go', 'setup') : ''))
     + spanel('Data sources', sbody('<ul class="b sm"><li>U.S. Geological Survey: earthquakes (added by request)</li><li>NOAA National Weather Service: alerts, forecasts, observations, discussions, climate reports</li><li>NOAA Storm Prediction Center: outlooks, mesoscale discussions, watches, storm reports</li><li>NOAA WPC, CPC and SWPC: rainfall, long-range and space weather</li><li>NOAA radar, satellite and lightning (nowCOAST, NCEP)</li><li>NOAA/EPA UV index</li><li>NOAA MRMS radar hail estimates, rain totals, FLASH flash flood products and ProbSevere storm odds; NOAA HRRR model (with lightning, hail size, the cap and precipitation type)</li><li>NOAA National Blend of Models, REFS storm ensemble and RTMA analysis (the answer key the app checks temperatures against); SPC machine-learning guidance from the GEFS ensemble</li><li>NOAA Regional Climate Centers (ACIS): records and normals</li><li>U.S. Drought Monitor via NOAA NCEI/NIDIS; CPC drought outlooks</li><li>NOAA air quality, ozone and smoke forecast guidance (the app works out the AQI with the EPA formula); NOAA Weather Radio station list</li><li>NOAA surface station reports for the temperature and wind map layers</li><li>ECMWF (European model) 15-day ensemble chart and ensemble odds (open data, Wi-Fi only), CC BY 4.0</li><li>Oklahoma Allergy &amp; Asthma Clinic daily pollen and mold count (Oklahoma only)</li><li>U.S. Census Bureau place list for the city and ZIP search (on the phone)</li></ul><p class="sm mute">The Oklahoma Mesonet blocks automated downloads, so it is linked rather than shown until access is granted.</p>'), 'Your location is sent as coordinates to NOAA for forecasts and alerts, and to ECMWF for its chart (the ECMWF ensemble numbers are cut out of whole-globe files on the phone, so your location is not sent for those). Nothing else about you leaves the phone. Astrology is for entertainment and never changes a threat level.');
 }
 function vSettings() {
   const S = SETS.find(x => x.id === SSEC && x.body);
-  if (S) return `<div class="shead"><button class="sback" data-act="sset" data-t="">${ico('ui-chev', 'bk')}Settings</button></div><h1 class="stitle"><i class="sic" style="--ic:${S.c}">${ico(S.ic)}</i>${esc(S.n)}</h1>` + S.body();
+  if (S) return `<div class="shead"><button class="sback" data-act="sset" data-t="">${ico('ui-chev', 'bk')}Settings</button></div><h1 class="stitle"><i class="sic">${ico(S.ic)}</i>${esc(S.n)}</h1>` + S.body();
   const L = LX();
-  const top = `<button class="sloc" data-act="sset" data-t="loc"><i class="sic big" style="--ic:#3fe0ff">${ico(FOLLOW ? 'ui-target' : 'ui-pin')}</i><span class="stx"><small>${FOLLOW ? 'Current location' : 'City or ZIP'}</small><b>${esc(L ? LNF() : FOLLOW ? 'Finding you…' : 'Pick a location')}</b><small>${PTI() ? `NWS ${esc(PTI().office)} · radar ${esc(PTI().radar || '—')}` : 'Everything follows this one spot'}</small></span>${ico('ui-chev', 'chev')}</button>`;
-  const groups = [...new Set(SETS.map(x => x.g))].filter(g => g !== 'Your location');
-  const row = x => { let sub = ''; try { sub = x.sub(); } catch (e) {} const bad = x.bad && x.bad(); return `<button class="srow" data-act="${x.go ? 'go' : 'sset'}" data-t="${x.go || x.id}"><i class="sic" style="--ic:${x.c}">${ico(x.ic)}</i><span class="stx"><b>${esc(x.n)}</b><small class="${bad ? 'c2' : ''}">${esc(sub)}</small></span>${bad ? '<em class="sdot"></em>' : x.dot && x.dot() ? '<em class="sdot new" aria-label="New"></em>' : ''}${ico('ui-chev', 'chev')}</button>`; };
-  return `<h1 class="stitle home">Settings</h1>${top}` + groups.map(g => `<div class="sgrp"><p>${g}</p><div class="slist">${SETS.filter(x => x.g === g).map(row).join('')}</div></div>`).join('') + `<div class="endbar"><button class="btn" data-act="go" data-t="weather">Done</button></div>`;
+  const top = `<button class="sloc" data-act="sset" data-t="loc"><i class="sic big">${ico(FOLLOW ? 'ui-target' : 'ui-pin')}</i><span class="stx"><small>${FOLLOW ? 'Current location' : 'City or ZIP'}</small><b>${esc(L ? LNF() : FOLLOW ? 'Finding you…' : 'Pick a location')}</b><small>${PTI() ? `NWS ${esc(PTI().office)} · radar ${esc(PTI().radar || '—')}` : 'Everything follows this one spot'}</small></span>${ico('ui-chev', 'chev')}</button>`;
+  const LS = SETS.filter(x => !x.hid), groups = [...new Set(LS.map(x => x.g))].filter(g => g !== 'Your location');
+  const row = x => { let sub = ''; try { sub = x.sub(); } catch (e) {} const bad = x.bad && x.bad(); return `<button class="srow" data-act="${x.go ? 'go' : 'sset'}" data-t="${x.go || x.id}"><i class="sic">${ico(x.ic)}</i><span class="stx"><b>${esc(x.n)}</b><small class="${bad ? 'c2' : ''}">${esc(sub)}</small></span>${bad ? '<em class="sdot"></em>' : x.dot && x.dot() ? '<em class="sdot new" aria-label="New"></em>' : ''}${ico('ui-chev', 'chev')}</button>`; };
+  return `<h1 class="stitle home">Settings</h1>${top}` + groups.map(g => `<div class="sgrp"><p>${g}</p><div class="slist">${LS.filter(x => x.g === g).map(row).join('')}</div></div>`).join('')  + (VER ? `<p class="ver">Metroid Weather ${esc(VER)}</p>` : '');
 }
 const jparse = s => { try { return JSON.parse(s || 'null'); } catch (e) { return null; } };
 function healthRows() {
@@ -2458,8 +2517,9 @@ const healthIssues = () => (healthRows() || []).filter(r => !r[0]).length;
 function mdHeads() {
   return (ST.md.d || []).filter(m => m.ring && m.ring.length > 2 && (+m.prob >= 40 || /watch likely/i.test(m.conc))).map(m => ({ m, cov: myPlaces().filter(l => inRing([l[3], l[2]], m.ring)).map(l => l[1]) })).filter(x => x.cov.length);
 }
-function headsUpCard() {
-  const H = mdHeads(); if (!H.length) return '';
+function headsUpCard(D) {
+  /* Once the watch is out, the notice that it was likely has done its job */
+  const w = (D.metro || []).map(p => p.event), H = mdHeads().filter(({ m }) => !(w.includes('Tornado Watch') || (w.includes('Severe Thunderstorm Watch') && !/tornado/i.test(m.conc)))); if (!H.length) return '';
   return `<section class="card heads"><h2>SPC heads-up</h2>${H.map(({ m, cov }) => `<div class="tw"><div class="tr">${pill(2, /tornado/i.test(m.conc) ? 'Tornado watch likely' : 'Watch likely')}${m.prob ? `<span class="hud c2">${esc(m.prob)}%</span>` : ''}<span class="tag">${esc(cov.join(', '))}</span></div><p class="sm">${esc(m.title)}${m.sum ? ': ' + esc(short(m.sum, 220)) : ''}</p>${m.link ? `<a class="lnk" href="${esc(m.link)}">Read the discussion ↗</a>` : ''}</div>`).join('')}<p class="mute sm">SPC posts these before issuing a watch. Get your plan ready now.</p></section>`;
 }
 
@@ -2514,9 +2574,9 @@ function alertSetCard() {
   const bg = nat('bgEnabled'); if (bg === null) return '';
   const u = nat('stormUntil'), on = u > Date.now(), hp = HZP(), sn = nat('snoozeUntil');
   const row = (t, x, b) => `<div class="asrow"><span><b>${t}</b><small>${x}</small></span>${b}</div>`;
-  return card('Alert settings', (DESK ? '' : row('Storm mode', on ? `On until ${tm(u)}${hp.stormAuto ? ' (started by itself)' : ''}` : hp.autoStorm ? 'Off · starts by itself for watches and warnings here' : 'Off', on ? '<button class="chip" data-act="storm" data-t="0">Turn off</button>' : '<button class="chip" data-act="storm" data-t="6">On for 6 h</button>'))
+  return card('Quick controls', (DESK ? '' : row('Storm mode', on ? `On until ${tm(u)}${hp.stormAuto ? ' (started by itself)' : ''}` : hp.autoStorm ? 'Off · starts by itself for watches and warnings here' : 'Off', on ? '<button class="chip" data-act="storm" data-t="0">Turn off</button>' : '<button class="chip" data-act="storm" data-t="6">On for 6 h</button>'))
     + row('Notifications', !bg ? 'Background checks are off' : sn > Date.now() ? `Snoozed until ${tm(sn)}` : DESK ? 'On · checks every 1½ min' : 'On · checks about every 15 min', sn > Date.now() ? '<button class="chip" data-act="snooze" data-t="0">Resume</button>' : bg ? '<button class="chip" data-act="snooze" data-t="60">Snooze 1 h</button>' : '<button class="chip" data-act="bg">Turn on</button>')
-    + `<div class="btns"><button class="btn" data-act="sset" data-t="notif">Notifications</button>${DESK ? '' : '<button class="btn" data-act="sset" data-t="storm">Storm mode</button>'}<button class="btn" data-act="test">Test alert</button></div>`, on ? pill(2, 'STORM MODE') : '', 's-aset', null);
+    , `<button class="icb" data-act="go" data-t="settings" aria-label="All alert settings">${ico('ui-gear')}</button>`, 's-aset', null);
 }
 let lastSnap = '';
 function pushWidget(D) {
@@ -2551,10 +2611,10 @@ function vAlerts(D) {
   const m = D.metro, top = m.length ? Math.max(...m.map(p => p.lv)) : 0;
   const hi = healthIssues();
   const tw = trackList(D), far = tw.filter(x => !m.includes(x.p));
-  let h = (hi ? `<section class="card nudge"><p class="sm"><b class="c2">${hi} setting${hi > 1 ? 's' : ''} could delay or block alerts.</b></p><button class="btn" data-act="health">Check system health</button></section>` : '') + card(`Alerts for ${esc(LNF())}`, `<div class="kv">${kv('Active alerts', m.length)}${kv('Alert level', `<span class="c${top}">${LVN[top]}</span>`)}${kv('Last check', ST.alerts.at ? tm(ST.alerts.at) : '—')}</div><p class="mute sm">Only alerts that cover this exact spot (${FOLLOW ? 'your current location' : 'your city or ZIP'}). Checks NWS every 60 seconds while open. <button class="lnk" data-act="go" data-t="loc">Change location</button></p>${ST.alerts.err || !ST.alerts.d ? stat('alerts') : ''}`, pill(top), 's-alsum', null);
-  h += m.length ? m.map(p => alertCard(p, tw.find(x => x.p === p))).join('') : card('All clear', `<p>No active NWS alerts for ${esc(LNF())}.</p>`, '', 's-clear', null);
+  let h = (hi ? `<section class="card nudge"><p class="sm"><b class="c2">${hi} setting${hi > 1 ? 's' : ''} could delay or block alerts.</b></p><button class="btn" data-act="health">Check system health</button></section>` : '') + card(`Alerts for ${esc(LNF())}`, `${m.length ? `<p class="alsum"><b>${m.length} active</b>, highest level ${pill(top)}</p>` : ST.alerts.d ? '<p class="alsum"><b>No active NWS alerts</b></p>' : ''}<p class="sm mute">${ST.alerts.at ? `Checked ${tm(ST.alerts.at)}.` : 'Not checked yet.'}</p><p class="mute sm">Only alerts that cover this exact spot (${FOLLOW ? 'your current location' : 'your city or ZIP'}). Checks NWS every 60 seconds while open. <button class="lnk" data-act="go" data-t="loc">Change location</button></p>${ST.alerts.err || !ST.alerts.d ? stat('alerts') : ''}`, '', 's-alsum', null);
+  h += m.map(p => alertCard(p, tw.find(x => x.p === p))).join('');
   if (far.length) h += trackerCard(Object.assign({}, D, { al: far.map(x => x.p) }));
-  h += safe(placesCard, D) + alertSetCard();
+  h += (xOn('places') ? safe(placesCard, D) : '') + (xOn('aset') ? alertSetCard() : '');
   return h;
 }
 
@@ -2578,7 +2638,7 @@ function showBanner(list) {
   const top = list.slice().sort((a, b) => b.lv - a.lv)[0], b = $('#banner');
   const what = top.why === 'up' ? `Upgraded: ${top.event}` : top.why === 'me' ? `${top.event} now covers you` : top.why === 'more' ? `${top.event} now covers more of your places` : top.event;
   b.textContent = `⚠ ${what}${list.length > 1 ? ` (+${list.length - 1} more)` : ''}: tap for details`;
-  b.style.background = `var(--l${top.lv})`; b.classList.add('on'); fxDecoPos();
+  b.style.background = `var(--l${top.lv})`; b.classList.add('on'); fxDecoPos(); { const sl = $('#mapslot'); if (sl && MAP) { mFit(sl); mStrip(D_last); MAP.invalidateSize(false); } }
 }
 App.notified = list => { try { showBanner(list); } catch (e) {} };
 /* Browser preview only (no Android side): same one-per-event rule, banner only. */
@@ -2790,7 +2850,7 @@ function vSetup() {
 }
 function setupNudge() {
   if (FIRST || PREFS.setupDone || PREFS.setupNudge === false) return '';
-  return `<section class="card nudge"><p class="sm"><b>New in 2.3:</b> a quick setup checklist makes sure alerts, the alarm and battery settings are right.</p><div class="btns"><button class="btn" data-act="go" data-t="setup">Open checklist</button><button class="btn" data-act="nonudge">Dismiss</button></div></section>`;
+  return `<section class="card nudge"><p class="sm"><b>Finish setting up:</b> a short checklist makes sure alerts and the alarm can reach you.</p><div class="btns"><button class="btn" data-act="go" data-t="setup">Open checklist</button><button class="btn" data-act="nonudge">Dismiss</button></div></section>`;
 }
 
 /* Metroid Weather: Storm Forecast (the Predict tab).
@@ -3518,10 +3578,10 @@ async function jSPC48() {
 }
 function spcFor(t) {
   const s = ST.spc.d || [];
-  for (let i = 0; i < 3; i++) {
+  for (const i of [3, 0, 1, 2]) {
     const d = s[i]; if (!d || !d.valid || t < d.valid || t >= d.expire) continue;
     const P = k => (d[k] && d[k].p) || 0;
-    return { day: i + 1, cat: d.cat, t: P('torn'), w: P('wind'), h: P('hail'), any: i === 2 ? P('any') : Math.max(P('torn'), P('wind'), P('hail')), sig: !!['torn', 'wind', 'hail', 'any'].some(k => d[k] && d[k].sig) };
+    return { u: d.u, day: i === 3 ? 1 : i + 1, cat: d.cat, t: P('torn'), w: P('wind'), h: P('hail'), any: i === 2 ? P('any') : Math.max(P('torn'), P('wind'), P('hail')), sig: !!['torn', 'wind', 'hail', 'any'].some(k => d[k] && d[k].sig) };
   }
   for (const d of ST.spc48.d || []) if (d.valid && t >= d.valid && t < d.expire) return { day: d.day, cat: null, t: 0, w: 0, h: 0, any: d.p, sig: false };
   return null;
@@ -3629,7 +3689,7 @@ function outlook5() {
 }
 function prWin(P) {
   const h = P.hrs, ta = h[P.a].t + (P.sh || 0), tb = h[P.b].t + 36e5 + (P.sh || 0), d0 = dayKey(Date.now()), dk = dayKey(ta), dn = dk === d0 ? (lhr(ta) >= 17 ? 'Tonight' : 'Today') : dk === dayKey(Date.now() + 864e5) ? (lhr(ta) >= 18 ? 'Tomorrow night' : 'Tomorrow') : fD.format(ta);
-  return P.a === 0 && Date.now() - ta < 36e5 && P.b - P.a < 1 ? 'Right now' : `${dn} ${fHM(ta)} – ${fHM(tb)}`;
+  return P.a === 0 && Date.now() - ta < 36e5 && P.b - P.a < 1 ? 'Right now' : `${dn} ${fHM(ta)} – ${tb - ta >= 18 * 36e5 ? fD.format(tb) + ' ' : ''}${fHM(tb)}`;
 }
 function prWhy(P) {
   const W = [], h = P.hrs.slice(P.a, P.b + 1), pk = P.hrs[P.pk];
@@ -4200,6 +4260,7 @@ function mdCard() {
   if (!LX()) return '';
   const M = mdAll(), F = HR.frames, hz = F.length ? (F[F.length - 1].t - Date.now() > 20 * 36e5 ? '48' : '18') : '18';
   let body;
+  if (!M.length) return ''; // shown only when there is an area to watch
   if (!F.length) body = hrrrStat();
   else if (!M.length) body = `<p class="empty">No areas of concern in the latest HRRR run (next ${hz} hours).</p>`;
   else body = M.map(m => {
@@ -4207,7 +4268,7 @@ function mdCard() {
     return `<div class="mdrow" id="md-${m.id}" style="border-color:${MDCOL(m.lv)}"><div class="mdh"><span class="mdlv" style="background:${MDCOL(m.lv)}">${m.lv}</span><div><b>Discussion ${m.id}: ${esc(m.stage === 'env' ? 'Storm environment' : MDN[m.lv])}</b> <span class="mdst ${m.stage}">${MDSTG[m.stage]}</span><p class="mute sm">${esc(m.when)} · ${esc(m.place)}</p></div></div>
       ${m.inside.length ? `<p class="sm"><b>Your places inside:</b> ${esc(m.inside.join(', '))}</p>` : ''}<p class="sm">${esc(m.summary)}</p>
       ${det('md' + m.id, 'Read the full discussion', `<p class="sm">${esc(m.body)}</p><p class="mute sm">${esc(MDGUIDE)}</p>`)}
-      <div class="btns"><button class="btn" data-act="mdmap" data-t="${m.id}">Show on map</button><button class="btn" data-act="mdtext" data-t="${m.id}">💬 Text it</button><button class="btn" data-act="share" data-k="md${m.id}">📤 Share</button></div></div>`;
+      <div class="btns"><button class="btn" data-act="mdmap" data-t="${m.id}">Show on map</button><button class="btn" data-act="mdtext" data-t="${m.id}">Text it</button><button class="btn" data-act="share" data-k="md${m.id}">Share</button></div></div>`;
   }).join('');
   const top = M.length ? Math.max(...M.map(m => m.lv)) : 0;
   return card('Metroid discussions', `<p class="mute sm">The app's own areas of concern from the HRRR model, rated 1 to 10, each with a discussion written from the model's numbers and this spot's track record, in the style of an SPC mesoscale discussion. Each is tagged <b>Environment only</b> (the air could support severe storms, none forecast yet), <b>Forecast</b> (the model makes storms; the REFS ensemble says how many of its runs agree) or <b>Happening now</b> (NOAA ProbSevere storms, reports or a warning inside it). Not an official NWS or SPC product.</p>${body}${F.length ? `<p class="mute sm">From the HRRR run of ${esc(dt(HR.run.ref))}. ${esc(MDGUIDE)}</p>` : ''}`, '', 's-md', M.length ? `${M.length} area${M.length === 1 ? '' : 's'} · highest level ${top}/10` : 'No areas of concern');
@@ -4260,9 +4321,10 @@ function prMiss() {
 }
 function prHero(P) {
   const lv = P.top, why = P.why;
-  return `<section class="card prh" style="border-color:var(--l${lv})"><div class="prtop">${ico('i-storm', 'prico')}<div><span class="prlv l${lv}">${esc(PLVN[lv])}</span><p class="prwin">${lv ? esc(prWin(P)) : 'No storms expected in the next 48 hours'}</p></div></div>
+  const sh = EXON() || EXO.has('s-prh');
+  return `<section class="card prh${sh ? ' exs' : ''}" style="border-left-color:var(--l${lv})">${EXON() ? '' : `<button class="exb${sh ? ' on' : ''}" data-act="ex" data-k="s-prh" aria-label="${sh ? 'Hide' : 'Show'} explanations" aria-pressed="${sh}">?</button>`}<div class="prtop">${ico('i-storm', 'prico')}<div><span class="prlv l${lv}">${esc(PLVN[lv])}</span><p class="prwin">${lv ? esc(prWin(P)) : 'No storms expected in the next 48 hours'}</p></div></div>
   ${why.length ? `<ul class="prwhy">${why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
-  ${prMiss()}<p class="mute sm">An estimate the app builds from NOAA data for ${esc(LNF())}${P.W.st.days >= 10 ? `, tuned by ${P.W.st.days} days of checking forecasts here` : ''}. It is not an NWS forecast; watches, warnings and the alarm still come from NWS.</p></section>`;
+  ${prMiss()}<p class="mute sm">This app's own estimate, not an NWS forecast.</p><p class="mute sm ex">Built from NOAA data for ${esc(LNF())}${P.W.st.days >= 10 ? ` and tuned by ${P.W.st.days} days of checking forecasts here` : ''}. Watches, warnings and the alarm always come from NWS.</p></section>`;
 }
 function hrrrStat() {
   const s = ST.hrrr, pr = HR.prog, n = HR.frames.length;
@@ -4273,7 +4335,7 @@ function hrrrStat() {
 }
 function prLive() {
   const st = psStorms().filter(s => s.d <= 100 && (s.ps >= 3 || s.d <= 25 || s.path.eta != null)).sort((a, b) => (b.ps + (b.path.eta != null ? 40 : 0) - b.d / 4) - (a.ps + (a.path.eta != null ? 40 : 0) - a.d / 4)).slice(0, 6), old = psOld();
-  const s = ST.ps;
+  const s = ST.ps; if (s.d ? !st.length && old < 10 : !s.err) return ''; // no storms near: nothing to show
   let body;
   if (!s.d) body = s.err ? `<p class="empty">ProbSevere unavailable (${esc(s.err)}). Retrying.</p>` : '<p class="mute sm">Loading NOAA ProbSevere…</p>';
   else if (!st.length) body = `<p class="empty">No storms within 100 miles right now.</p>`;
@@ -4772,9 +4834,9 @@ function styCard() {
   const shown = STK.filter(t => t === 'thun' || o.t[t].max >= 0.05).sort((a, c) => (a === 'thun' ? -1 : c === 'thun' ? 1 : o.t[c].max - o.t[a].max));
   const quiet = STK.filter(t => !shown.includes(t));
   const row = t => { const r = o.t[t], sel = STYSEL === t; return `<button class="strow${sel ? ' on' : ''}" data-act="sty" data-t="${t}" aria-expanded="${sel}"><span class="sty-n">${esc(STX[t][2])}</span><span class="sty-p">${r.max >= 0.05 ? `peak ${styPct(r.max)} ${esc(o.days[r.at].i === 0 ? 'today' : fD.format(o.days[r.at].t0 + 12 * 36e5))}` : 'not expected'}</span><span class="sty-c">${r.p.map((p, i) => `<i class="l${styLv(p)}${r.typ[i] ? ' typ' : ''}">${styPct(p)}</i>`).join('')}</span></button>${sel ? styDet(t, o) : ''}`; };
-  let h = `<div class="sty"><div class="sthd"><span class="sty-n"></span><span class="sty-c">${o.days.map(d => `<i><b>${esc(dn(d))}</b>${d.pop != null ? `<small>💧${d.pop}%</small>` : '<small>&nbsp;</small>'}</i>`).join('')}</span></div>${shown.map(row).join('')}</div>`;
+  let h = `<div class="sty"><div class="sthd"><span class="sty-n"></span><span class="sty-c">${o.days.map(d => `<i><b>${esc(dn(d))}</b>${d.pop != null ? `<small>${d.pop}%</small>` : '<small>&nbsp;</small>'}</i>`).join('')}</span></div>${shown.map(row).join('')}</div>`;
   if (quiet.length) { if (STYSEL && quiet.includes(STYSEL)) OPEN.add('styq'); h += det('styq', `+${quiet.length} not expected this week`, `<p class="stq">${quiet.map(t => `<button class="chip${STYSEL === t ? ' on' : ''}" data-act="sty" data-t="${t}">${esc(STX[t][2])}</button>`).join(' ')}</p>${STYSEL && quiet.includes(STYSEL) ? styDet(STYSEL, o) : ''}`, 'stq2'); }
-  h += `<p class="mute sm">Odds that each storm type affects ${esc(LNF())} that day, from NOAA (NWS, SPC, WPC, NHC, SWPC) and tuned by checking forecasts here. Faded numbers are typical odds for the time of year where no forecast reaches yet. 💧 is the NWS rain chance. Tap a storm type for the reasons and its track record.</p>`;
+  h += `<p class="mute sm">Odds that each storm type affects ${esc(LNF())} that day, from NOAA (NWS, SPC, WPC, NHC, SWPC) and tuned by checking forecasts here. Faded numbers are typical odds for the time of year where no forecast reaches yet. The small number under each day is the NWS rain chance. Tap a storm type for the reasons and its track record.</p>`;
   const top = shown.filter(t => t !== 'thun' && o.t[t].max >= 0.15)[0];
   return card('Storm types, today to day 8', h, '', 's-sty', top ? `Most likely: ${esc(STX[top][2])} ${styPct(o.t[top].max)}` : `Thunderstorms ${o.t.thun.max >= 0.05 ? 'peak ' + styPct(o.t.thun.max) : 'not expected'}`);
 }
@@ -4787,12 +4849,12 @@ function vPredict(D) {
   if (!LX()) return vNoLoc(D);
   lrnAlerts(D);
   const P = predict();
-  let h = prHero(P);
-  h += card('Storm odds, next 48 hours', `${ST.grid.d ? tlSVG(P) : stat('grid')}<div id="phd">${PHSEL != null && P.hrs[PHSEL] ? hrDetail(P.hrs[PHSEL]) : '<p class="mute sm">Bar height is the chance of storms; color is how strong they could be, and the strip under each bar shows severe odds. Tap a bar for that hour.</p>'}</div>`, '', 's-p48', P.top ? `${esc(PLVN[P.top])} · ${esc(prWin(P))}` : 'No storms expected in the next 48 hours');
-  h += safe(mdCard, D) + safe(secAnalog, D);
-  try { const far = outlook5().filter(o => o.i >= 2); if (far.length) h += card('Storm odds, days 3–5', `<div class="fivr">${far.map(o => `<div class="fiv"><b>${esc(fD.format(dayStart(o.k) + 12 * 36e5))}</b><span class="hud ${o.lv >= 3 ? 'c3' : o.lv >= 2 ? 'c2' : o.lv >= 1 ? 'c1' : ''}">${pct(o.Pt)}</span><span class="mute sm">thunder</span>${o.Sv >= 0.02 ? `<span class="sm ${o.Sv >= 0.15 ? 'c3' : o.Sv >= 0.05 ? 'c2' : ''}">${pct(o.Sv)} severe</span>` : ''}<span class="mute sm">${esc(PLVN[o.lv])}</span>${o.gm && o.gm.sev >= 1 ? `<span class="mute sm">SPC ML ${Math.round(o.gm.sev)}%</span>` : ''}</div>`).join('')}</div><p class="mute sm">Chance of thunderstorms, and of severe storms where there's a signal, within 25 miles. From SPC's day 3–8 outlooks, SPC's machine-learning guidance from the GEFS ensemble ("SPC ML") and the NWS thunder chance, tuned by how often each SPC risk level brought storms here at this time of year (${(P.W.st && P.W.st.days) || 0} days of history)${P.W.CAL && P.W.CAL.ts[2].n >= 20 ? ' and by how the app\'s own 2–4 day odds have held up' : ''}.</p>`, '', 's-five', far.map(o => `${fD.format(dayStart(o.k) + 12 * 36e5)} ${pct(o.Pt)}`).join(' · ')); } catch (e) {}
-  h += safe(styCard, D) + prLearn() + safe(secECM, D);
-  h += `<div class="endbar"><button class="btn" data-act="futr">Forecast radar ›</button><button class="btn" data-act="go" data-t="meso">Forecaster discussions ›</button></div>`;
+  let h = prHero(P) + (xOn('live') ? safe(prLive, D) : '');
+  if (xOn('p48')) h += card('Storm odds, next 48 hours', `${ST.grid.d ? tlSVG(P) : stat('grid')}<div id="phd">${PHSEL != null && P.hrs[PHSEL] ? hrDetail(P.hrs[PHSEL]) : '<p class="mute sm">Bar height is the chance of storms; color is how strong they could be, and the strip under each bar shows severe odds. Tap a bar for that hour.</p>'}</div>`, '', 's-p48', `Highest chance ${pct(Math.max(0, ...P.hrs.map(x => x.Pt || 0)))}`);
+  h += (xOn('md') ? safe(mdCard, D) : '') + (xOn('analog') ? safe(secAnalog, D) : '');
+  /* Days 3-5 repeat the storm types card on quiet days, so they show only when storms are possible */
+  if (xOn('five')) try { const far = outlook5().filter(o => o.i >= 2); if (far.some(o => o.lv >= 1 || o.Pt >= 0.15 || o.Sv >= 0.02)) h += card('Storm odds, days 3–5', `<div class="fivr">${far.map(o => `<div class="fiv"><b>${esc(fD.format(dayStart(o.k) + 12 * 36e5))}</b><span class="hud ${o.lv >= 3 ? 'c3' : o.lv >= 2 ? 'c2' : o.lv >= 1 ? 'c1' : ''}">${pct(o.Pt)}</span><span class="mute sm">thunder</span>${o.Sv >= 0.02 ? `<span class="sm ${o.Sv >= 0.15 ? 'c3' : o.Sv >= 0.05 ? 'c2' : ''}">${pct(o.Sv)} severe</span>` : ''}<span class="mute sm">${esc(PLVN[o.lv])}</span>${o.gm && o.gm.sev >= 1 ? `<span class="mute sm">SPC ML ${Math.round(o.gm.sev)}%</span>` : ''}</div>`).join('')}</div><p class="mute sm">Chance of thunderstorms, and of severe storms where there's a signal, within 25 miles. From SPC's day 3–8 outlooks, SPC's machine-learning guidance from the GEFS ensemble ("SPC ML") and the NWS thunder chance, tuned by how often each SPC risk level brought storms here at this time of year (${(P.W.st && P.W.st.days) || 0} days of history)${P.W.CAL && P.W.CAL.ts[2].n >= 20 ? ' and by how the app\'s own 2–4 day odds have held up' : ''}.</p>`, '', 's-five', far.map(o => `${fD.format(dayStart(o.k) + 12 * 36e5)} ${pct(o.Pt)}`).join(' · ')); } catch (e) {}
+  h += (xOn('sty') ? safe(styCard, D) : '') + (xOn('reps') ? safe(reportsCard, D) : '') + (xOn('learn') ? prLearn() : '') + (xOn('ecm') ? safe(secECM, D) : '');
   return h;
 }
 function prAct(a, b) {
@@ -4814,24 +4876,25 @@ let NC = null, NCAT = 0;
 App.nowcast = r => { if (r) NC = r; queue(); };
 function ncRefresh(force) { if (!window.NativeNet || !NativeNet.nowcast) return; if (!force && Date.now() - NCAT < 4 * 6e4) return; NCAT = Date.now(); nat('nowcast', !!force); }
 function secRain() {
-  if (!window.NativeNet || !NativeNet.nowcast) return card('Next hour', '<p class="mute sm">Rain in the next hour works in the Android app.</p>');
+  if (!window.NativeNet || !NativeNet.nowcast) return '';
   if (!NC) { try { NC = JSON.parse(nat('nowcastLast') || 'null'); } catch (e) { NC = null; } }
   ncRefresh(false);
-  const r = NC; if (!r || !r.series || (r.loc && LX() && r.loc !== `${LX().lat.toFixed(2)},${LX().lon.toFixed(2)}`)) return card('Next hour', '<p class="mute sm">Checking NOAA radar…</p>');
+  const r = NC; if (!r || !r.series || (r.loc && LX() && r.loc !== `${LX().lat.toFixed(2)},${LX().lon.toFixed(2)}`)) return xOn('rain0') ? card('Next hour', '<p class="mute sm">Checking NOAA radar…</p>') : '';
   const age = Math.max(0, Math.round((Date.now() - (r.checked || r.at)) / 6e4)), T = nowTempF(), kind = T != null && T <= 33 ? 'snow' : 'rain';
   const S = r.series, sh = Math.min(12, Math.floor(age / 5)), seq = S.slice(sh), peakAfter = i => Math.max(1, ...S.slice(i / 5, i / 5 + 7));
   let head, lv = 0;
   if (r.now > 0 && age < 10) { lv = r.now; head = `${LVW[Math.min(4, r.now)]} ${kind} now` + (r.end > 0 ? `, ending in about ${Math.max(5, r.end - age)} min` : ', lasting past the next hour'); }
   else if (r.start > 0 && r.start - age > -5) { lv = peakAfter(r.start); head = `${LVW[Math.min(4, lv)]} ${kind} ${r.start - age <= 0 ? 'arriving now' : `in about ${r.start - age} min`}`; }
   else head = `No ${kind} expected in the next hour`;
+  if (!lv && !xOn('rain0') && !(r.near >= 0 && r.near <= 25)) return ''; // nothing falling, coming or close by
   const cells = seq.concat(Array(Math.max(0, 13 - seq.length)).fill(null)).map((v, i) => `<i class="nc${v == null ? ' nd' : ' n' + v}" title="+${i * 5} min"></i>`).join('');
   const mv = r.conf && r.mph >= 3 ? `Moving ${cardinal(r.dir)} at ${spU(r.mph)}` : r.echo > 0 ? 'Barely moving' : '';
-  const near = r.near >= 0 && r.now === 0 ? `Nearest ${LVW[Math.min(4, r.nearLv)].toLowerCase()} echo ${r.near} mi ${cardinal(r.nearDir)}` : r.near < 0 ? 'No rain on radar within 40 miles' : '';
+  const near = r.near >= 0 && r.now === 0 ? `Nearest ${LVW[Math.min(4, r.nearLv)].toLowerCase()} ${kind} ${r.near} mi ${cardinal(r.nearDir)}` : r.near < 0 ? 'No rain on radar within 40 miles' : '';
   const hp = HZP();
-  return `<section class="card nccard" style="border-color:${lv ? `var(--l${Math.min(3, lv)})` : 'var(--line)'}"><h2>Next hour</h2><p class="nch"><b class="${lv >= 3 ? 'c3' : lv ? 'c1' : 'c0'}">${esc(head)}</b></p>
+  return card('Next hour', `<p class="nch"><b class="${lv >= 3 ? 'c3' : lv ? 'c1' : 'c0'}">${esc(head)}</b></p>
     <div class="ncbar">${cells}</div><div class="ncax"><span>Now</span><span>15</span><span>30</span><span>45</span><span>60 min</span></div>
     <p class="sm">${esc([mv, near].filter(Boolean).join(' · '))}</p>
-    <p class="mute sm">NOAA radar ${esc(tm(r.at))}, carried forward by its motion; showers can pop up or fade, so it's an estimate.${hp.rainAlerts === undefined ? '' : hp.rainAlerts ? ' You get a notification 5 to 45 minutes before rain starts.' : ' Rain notifications are off (Settings, Heads-ups).'}</p></section>`;
+    <p class="mute sm">NOAA radar ${esc(tm(r.at))}, carried forward by its motion; showers can pop up or fade, so it's an estimate.${hp.rainAlerts === undefined ? '' : hp.rainAlerts ? ' You get a notification 5 to 45 minutes before rain starts.' : ' Rain notifications are off (Settings, Heads-ups).'}</p>`, '', 's-rain', esc(head));
 }
 
 /* Hail at your location: MRMS MESH, the largest radar-estimated hail in the last 24 hours */
@@ -5104,7 +5167,7 @@ function secNWR() {
 }
 
 /* Read-only view of the forecast state for the test harness */
-App.dbg = () => ({ psStorms, lrnMerge, SETS, PREFS, savePrefs, mdAll, mdReset: () => { MDM.k = ''; }, outlook5, jNCEI, jRadar, envAt, lrnStats, tsOf, sevOf, backupText, ST, HR, TL, tlStops, mSync, mBox, MF, MFC, rotFind, rotDraw, dbzOf, mAt, map: () => MAP, cur: () => MCUR, chgSnap, chgList, CHG, glance, histYear, frzInfo, frzRows, frzChip, frzNext, frzSeasons, dayWord, dayLbl, inTxt, cdChips, warnRow, auroraTonight, ltgClock, derive, WATCH, jour, lrn, learnW, lrnTrack, jBackfill, dayKey, predict, fxDraw, FX, SLOWER, POW: () => POW, styCalc, styOut, spcModes, nhcPos, wpcFlags, bandP, styStats, styPredict, styS, styRep, regionRx, resetMemo: () => { PMEMO.k = ''; O5M.k = ''; LWM.k = ''; }, rerender: () => { lastHTML = ''; render(); }, JOBS, run, RF, analogs, calTab, tfStats, nbmWin, wintry48, refsAt, nmS, NMQ, NMC, gmlFor, grib2, mdStage: () => mdAll().map(m => [m.stage, m.lv, m.ens]) });
+App.dbg = () => ({ psStorms, spcFor, lrnMerge, SETS, PREFS, savePrefs, mdAll, mdReset: () => { MDM.k = ''; }, outlook5, jNCEI, jRadar, envAt, lrnStats, tsOf, sevOf, backupText, ST, HR, TL, tlStops, mSync, mBox, MF, MFC, rotFind, rotDraw, dbzOf, mAt, map: () => MAP, cur: () => MCUR, chgSnap, chgList, CHG, glance, histYear, frzInfo, frzRows, frzChip, frzNext, frzSeasons, dayWord, dayLbl, inTxt, cdChips, warnRow, auroraTonight, ltgClock, derive, WATCH, jour, lrn, learnW, lrnTrack, jBackfill, dayKey, predict, fxDraw, FX, SLOWER, POW: () => POW, styCalc, styOut, spcModes, nhcPos, wpcFlags, bandP, styStats, styPredict, styS, styRep, regionRx, resetMemo: () => { PMEMO.k = ''; O5M.k = ''; LWM.k = ''; }, rerender: () => { lastHTML = ''; render(); }, JOBS, run, RF, analogs, calTab, tfStats, nbmWin, wintry48, refsAt, nmS, NMQ, NMC, gmlFor, grib2, mdStage: () => mdAll().map(m => [m.stage, m.lv, m.ens]) });
 
 /* ---------- render + boot ---------- */
 /* ====================== 4.4: summary, changes, countdowns, places, history, journal, sharing ====================== */
@@ -5270,13 +5333,12 @@ function frzChip() {
 /* Countdown chips on Now: the lightning clock, a freeze worth planning for, aurora tonight. Each opens its card. */
 function cdChips(D) {
   const c = [], lt = ltgClock();
-  if (newsUnseen() && !FIRST) c.push(['settings', '', '', 'c1', `✨ Updated to ${CHANGES[0].v} · see what's new`]);
   const br = bodyRisk(); if (br) c.push(['weather', 'g-frz', 's-frz', br.cl, br.t]);
-  const hr = heatPeak(); if (hr && hr.v >= 2) c.push(['weather', '', 's-plan', 'c' + Math.min(4, hr.v), `🌡 HeatRisk ${HRN[hr.v].toLowerCase()} (${HRC[hr.v]}) ${dayWord(hr.t + 12 * 36e5)}`]);
-  if (lt) c.push(['weather', 'g-svr', 's-light', lt.left > 0 ? 'c2' : 'c0', lt.left > 0 ? `⚡ Lightning ${lt.mi} mi · wait ${lt.left} min` : '⚡ Lightning all clear']);
-  const fz = frzNext(D) || frzChip(); if (fz) c.push(['weather', 'g-frz', 's-frz', /Hard|First/.test(fz) ? 'c2' : 'c1', '🧊 ' + fz]);
-  const qn = quakeNear(); if (qn) c.push(['more', 'g-quake', 's-quake', qCl(qn.m), `🌎 M${qn.m.toFixed(1)} quake ${qn.mi} mi ${qn.dir} · ${qAgo(qn.t)}`]);
-  const au = auroraTonight(); if (au && au.lv) c.push(['more', 'g-sky', 's-space', au.lv >= 2 ? 'c2' : 'c1', '🌌 ' + au.txt]);
+  const hr = heatPeak(); if (hr && hr.v >= 2) c.push(['weather', '', 's-plan', 'c' + Math.min(4, hr.v), `HeatRisk ${HRN[hr.v].toLowerCase()} (${HRC[hr.v]}) ${dayWord(hr.t + 12 * 36e5)}`]);
+  if (lt) c.push(['weather', 'g-svr', 's-light', lt.left > 0 ? 'c2' : 'c0', lt.left > 0 ? `Lightning ${lt.mi} mi away · wait ${lt.left} min` : 'Lightning all clear']);
+  const fz = frzNext(D) || frzChip(); if (fz) c.push(['weather', 'g-frz', 's-frz', /Hard|First/.test(fz) ? 'c2' : 'c1', fz]);
+  const qn = quakeNear(); if (qn) c.push(['more', 'g-quake', 's-quake', qCl(qn.m), `M${qn.m.toFixed(1)} quake ${qn.mi} mi ${qn.dir} · ${qAgo(qn.t)}`]);
+  const au = auroraTonight(); if (au && au.lv) c.push(['more', 'g-sky', 's-space', au.lv >= 2 ? 'c2' : 'c1', au.txt]);
   return c.length ? `<div class="cdc">${c.map(([tb, g, id, cl, t]) => `<button class="chip ${cl}" data-act="jumpto" data-tab="${tb}" data-g="${g}" data-id="${id}">${esc(t)}</button>`).join('')}</div>` : '';
 }
 
@@ -5294,7 +5356,7 @@ async function jPlaces() {
 }
 function placesCard() {
   const W = WATCH(), d = ST.walerts.d || {};
-  const row = (w, i) => { const a = d[wkey(w)], top = a && a.length ? Math.max(...a.map(x => x.lv)) : 0; return `<div class="plrow"><div><b>${esc(w.n)}</b>${a ? a.length ? a.slice(0, 3).map(x => `<span class="sm">${pill(x.lv, x.ev)} <span class="mute">until ${dt(x.ends)}</span></span>`).join('') : '<span class="sm mute">No alerts</span>' : `<span class="sm mute">${ST.walerts.err ? 'Retrying…' : 'Checking…'}</span>`}</div>${top ? pill(top) : ''}${top >= 2 ? `<button class="chip" data-act="wtext" data-t="${i}">Text</button>` : ''}<button class="chip" data-act="wview" data-t="${i}">Radar</button></div>`; };
+  const row = (w, i) => { const a = d[wkey(w)], top = a && a.length ? Math.max(...a.map(x => x.lv)) : 0; return `<div class="plrow"><div><b>${esc(w.n)}</b>${a ? a.length ? a.slice(0, 3).map(x => `<span class="sm">${pill(x.lv, x.ev)} <span class="mute">until ${dt(x.ends)}</span></span>`).join('') : '<span class="sm mute">No alerts</span>' : `<span class="sm mute">${ST.walerts.err ? 'Retrying…' : 'Checking…'}</span>`}</div>${top >= 2 ? `<button class="chip" data-act="wtext" data-t="${i}">Text</button>` : ''}<button class="chip" data-act="wview" data-t="${i}">Radar</button></div>`; };
   return card('Places you watch', (W.length ? W.map(row).join('') : `<p class="sm">Get watches and warnings for other places too: family, work, the lake house.</p>`) + `<div class="btns"><button class="btn" data-act="sset" data-t="loc">${W.length ? 'Edit places' : 'Add a place'}</button></div><p class="mute sm">Watches and warnings for these places notify you like your own (no tornado alarm or spoken alerts for them). Up to 5 places.</p>`, W.length ? `<span class="n">${W.length}</span>` : '', 's-places', W.length ? W.map(w => { const a = d[wkey(w)]; return `${esc(w.n)}: ${a ? a.length ? esc(a[0].ev) : 'clear' : '…'}`; }).join(' · ') : 'None yet');
 }
 let WRES = [];
@@ -5451,7 +5513,7 @@ function secRivers() {
   if (!d) return card('Rivers and lakes near you', stat('rivers'), '', 's-rivers');
   const worst = d.reduce((m, g) => Math.max(m, FLC[g.c] ? FLC[g.c][0] : 0), 0), lvl = worst >= 3 ? 3 : worst === 2 ? 2 : worst === 1 ? 1 : 0;
   const row = g => { const c = FLC[g.c], fc = FLC[g.fc]; return `<li><b>${esc(g.n)}</b> · ${fx(g.v, 1)} ${esc(g.u)}${c ? ` · <span class="c${Math.min(4, c[0])}">${esc(c[1])}</span>` : ''}${fc && fc[0] > (c ? c[0] : 0) ? ` · forecast <span class="c${Math.min(4, fc[0])}">${esc(fc[1].toLowerCase())}</span>` : ''} <span class="mute">${g.mi} mi</span> <a href="https://water.noaa.gov/gauges/${encodeURIComponent(g.id)}">↗</a></li>`; };
-  return card('Rivers and lakes near you', d.length ? `<ul class="b sm">${d.slice(0, 6).map(row).join('')}</ul><p class="mute sm">NOAA National Water Prediction Service gauges within about 30 miles. Stages are in feet (lake gauges may show elevation above sea level).</p>` : '<p class="sm">No river or lake gauges within about 30 miles.</p>', pill(lvl), 's-rivers', d.length ? `${worst ? esc(FLC[d[0].c][1]) + ' at ' + esc(d[0].n) : `${d.length} gauges, none flooding`}` : 'No gauges nearby');
+  return card('Rivers and lakes near you', d.length ? `<ul class="b sm">${d.slice(0, 6).map(row).join('')}</ul><p class="mute sm">NOAA National Water Prediction Service gauges within about 30 miles. Stages are in feet (lake gauges may show elevation above sea level).</p>` : '<p class="sm">No river or lake gauges within about 30 miles.</p>', pillUp(lvl), 's-rivers', d.length ? `${worst ? esc(FLC[d[0].c][1]) + ' at ' + esc(d[0].n) : `${d.length} gauges, none flooding`}` : 'No gauges nearby');
 }
 
 /* NWS HeatRisk (0 to 4) for the next 7 days, May through September or when highs reach the upper 80s. */
@@ -5469,8 +5531,8 @@ function heatPeak() { const s = ST.heatrisk, d = s.d && s.d.loc === locKey() ? s
 function bodyRisk() {
   const o = stationObs().find(x => val(x.temperature) != null); if (!o) return null;
   const wc = val(o.windChill) != null ? c2f(val(o.windChill)) : null, hi = val(o.heatIndex) != null ? c2f(val(o.heatIndex)) : null;
-  if (wc != null && wc <= -18) return { cl: 'c3', t: `🥶 Frostbite in ${wc <= -48 ? 5 : wc <= -33 ? 10 : 30} min · wind chill ${dg(wc)}` };
-  if (hi != null && hi >= 103) return { cl: hi >= 125 ? 'c4' : 'c3', t: `🥵 ${hi >= 125 ? 'Extreme heat danger' : 'Heat danger'} · feels like ${dg(hi)}` };
+  if (wc != null && wc <= -18) return { cl: 'c3', t: `Frostbite in ${wc <= -48 ? 5 : wc <= -33 ? 10 : 30} min · wind chill ${dg(wc)}` };
+  if (hi != null && hi >= 103) return { cl: hi >= 125 ? 'c4' : 'c3', t: `${hi >= 125 ? 'Extreme heat danger' : 'Heat danger'} · feels like ${dg(hi)}` };
   return null;
 }
 
@@ -5765,7 +5827,7 @@ function secWx(D) {
     + `<h3>🌤 Good weather windows</h3><ul class="b sm">${li(R.windows)}</ul><h3>⛈ Watch list</h3><ul class="b sm">${li(R.watch)}</ul><p class="sm"><b>Recommendation:</b> ${esc(R.rec)}</p>`
     + ([R.brain, ...R.extras].filter(Boolean).length ? `<ul class="b sm wxx">${li([R.brain, ...R.extras].filter(Boolean))}</ul>` : '')
     + `<p class="sm wxbye"><b>${esc(R.bye)}</b><br>${esc(R.wish)}</p>`
-    + `<div class="btns"><button class="btn" data-act="wxtext">💬 Text it</button><button class="btn" data-act="share" data-k="wx">📤 Share</button><button class="btn" data-act="wxroll">🎲 New jokes</button></div>`
+    + `<div class="btns"><button class="btn" data-act="wxtext">Text it</button><button class="btn" data-act="share" data-k="wx">Share</button><button class="btn" data-act="wxroll">New jokes</button></div>`
     + `<p class="sm"><button class="lnk" data-act="wxhide">Hide this card</button></p>`
     + `<p class="mute sm">Built from the NWS forecast, hourly forecast and forecast grid, SPC storm and fire outlooks, WPC flood and winter outlooks, NWS HeatRisk, NOAA air quality, ${STATE() === 'OK' ? 'the Oklahoma City pollen count, ' : ''}NOAA river gauges and radar rain totals, the sky calendar and this app's own storm learning. Each day includes the night after it, like the 7-day forecast. Storm risk is SPC's 1-to-5 scale. Scores are made from the forecast (wind, rain chances, temperatures, storm risk) with a dash of silliness; the jokes are just jokes and warnings are not.</p>`,
     `<button class="icb" data-act="wxtext" aria-label="Text the weatherman report">${ico('ui-msg')}</button>${shareBtn('wx', 'Share the weatherman report')}`, 's-wx', esc(R.sum));
@@ -5773,15 +5835,15 @@ function secWx(D) {
 
 const VIEWS = { weather: vWeather, radar: vRadar, more: vMore, meso: vMore, euro: vPredict, alerts: vAlerts, settings: vSettings, shelter: vShelter, loc: vLoc, cities: vLoc, city: vLoc, setup: vSetup };
 let tab = FIRST ? 'setup' : location.hash.slice(1) || PREFS.start; if (tab === 'meso') tab = 'more'; if (!VIEWS[tab]) tab = 'weather';
-let VER = null;
-const verLine = () => { if (VER === null) VER = nat('version') || ''; return `<p class="ver">Metroid Weather${VER ? ' v' + esc(VER) : ''} · NOAA, ECMWF, OAAC and USGS data</p>`; };
+let VER = nat('version') || '';
 function liveUI() {
-  const last = Math.max(0, ...JOBS.map(j => ST[j.k].at || 0)), errs = JOBS.filter(j => ST[j.k].err).length;
+  const last = Math.max(0, ...JOBS.map(j => ST[j.k].at || 0));
   // Online means a source answered in the last few minutes (alerts refresh every minute). Saved data that is skipped
   // because it's still fresh (drought, weather radio, records, smoke, hail) no longer counts as being offline.
   const off = Date.now() - OKT > 150e3;
-  $('#dot').className = 'dot' + (busyN ? ' busy' : errs || off ? ' err' : '');
-  $('#upd').innerHTML = !last ? 'Linking…' : off ? `Saved · ${tm(last)}<br><small>${busyN ? 'updating…' : 'offline, retrying'}</small>` : `Live · ${tm(last)}<br><small>${errs ? errs + ' source' + (errs > 1 ? 's' : '') + ' retrying' : 'alerts ' + (ST.alerts.at ? ago(ST.alerts.at) : '…')}</small>`;
+  const bad = off || !!ST.alerts.err; // a model or map feed that is retrying is listed under More, Sources
+  $('#dot').className = 'dot' + (busyN ? ' busy' : bad ? ' err' : '');
+  $('#upd').innerHTML = !last ? 'Connecting…' : off ? `Saved · ${tm(last)}<br><small>${busyN ? 'updating…' : 'offline, retrying'}</small>` : `Live · ${tm(last)}<br><small>${ST.alerts.err ? 'alerts retrying' : 'alerts ' + (ST.alerts.at ? ago(ST.alerts.at) : '…')}</small>`;
 }
 let lastHTML = '';
 let typeT = 0;
@@ -5789,7 +5851,7 @@ let typeT = 0;
    Two canvases: one behind the cards (sky, clouds, rain, snow, fog, wind, seasonal particles) and one in front that
    only touches the edges (frost, heat shimmer, warning glow, lightning flash). Off in high contrast; frozen for
    reduced motion; paused when the app is hidden or the radar map is open. */
-const FXP = () => Object.assign({ on: true, deco: true, str: 'full', prev: 'live', dprev: 'live', at: 0, pow: 'auto' }, PREFS.fx || {});
+const FXP = () => Object.assign({ on: false, deco: false, wid: true, wdeco: true, str: 'full', prev: 'live', dprev: 'live', at: 0, pow: 'auto' }, PREFS.fx || {});
 const FX = { key: '', st: null, b: null, f: null, cb: null, cf: null, w: 0, h: 0, dpr: 1, P: [], A: [], raf: 0, last: 0, iv: 31, flash: 0, nextFlash: 0, bolt: null, frost: null, shoot: null, fw: [], nextFw: 0, deco: '', fClear: false, fVis: true, idle: false, touch: Date.now(), look: '' };
 const FXRM = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 /* Battery: the phone's battery saver, charge level and charger, read from Android about once a minute */
@@ -5802,7 +5864,7 @@ function fxStillSync() { const st = fxStill(); document.documentElement.classLis
 function fxWake() { FX.touch = Date.now(); if (FX.idle) { FX.idle = false; fxStillSync(); } }
 ['pointerdown', 'touchstart', 'wheel', 'keydown', 'scroll'].forEach(ev => addEventListener(ev, fxWake, { passive: true, capture: true }));
 /* The look the widgets copy: theme on or off, decorations, strength, previews, high contrast */
-function lookSync() { const p = FXP(), o = JSON.stringify({ on: !!p.on, deco: !!p.deco, str: p.str, prev: p.prev, dprev: p.dprev, at: p.at, hc: PREFS.theme === 'hc' }); if (o !== FX.look) { FX.look = o; nat('setLook', o); } }
+function lookSync() { const p = FXP(), o = JSON.stringify({ on: !!p.wid, deco: !!p.wdeco, str: p.str, prev: p.prev, dprev: p.dprev, at: p.at, hc: PREFS.theme === 'hc' }); if (o !== FX.look) { FX.look = o; nat('setLook', o); } }
 const rnd = (a, b) => a + Math.random() * (b - a);
 /* What the sky is doing at the location right now, from the latest station report (or the hourly forecast) */
 function fxNow(D) {
@@ -6033,8 +6095,9 @@ function render() {
   const cr = tab === 'shelter' ? null : nat('lastCrash');
   if (tab !== 'radar' && MWRAP && MWRAP.classList.contains('full')) mFull(false);
   const view = !LX() && !['settings', 'setup', 'loc'].includes(tab) ? vNoLoc : VIEWS[tab];
-  const html = (cr ? card('Problem report', `<p class="sm">The app hit a problem. Screenshot this and send it to Claude so it can be fixed.</p><pre>${esc(cr)}</pre><button class="btn" data-act="clearcrash">Dismiss</button>`) : '') + view(D) + verLine();
+  const page = view(D), onmap = page === MSLOT, html = onmap ? page : (cr ? card('Problem report', `<p class="sm">The app hit a problem. Screenshot this and send it to Claude so it can be fixed.</p><pre>${esc(cr)}</pre><button class="btn" data-act="clearcrash">Dismiss</button>`) : '') + page;
   if (html !== lastHTML) { const m = $('#main'), sl = document.getElementById('mapslot'); if (sl && sl === m.firstElementChild && sl.firstChild && html.startsWith(MSLOT)) { while (sl.nextSibling) sl.nextSibling.remove(); sl.insertAdjacentHTML('afterend', html.slice(MSLOT.length)); } else m.innerHTML = html; lastHTML = html; }
+  document.documentElement.classList.toggle('onmap', onmap);
   if (TL.play && !mapOpen()) tlPlay(false);
   if (tab === 'radar') { mapAttach(D); const sl = $('#radslot'), want = radSrc(); if (sl) { if (RIMG.dataset.src !== want) { RIMG.dataset.src = want; RIMG.src = want; } if (RIMG.parentNode !== sl) sl.prepend(RIMG); } }
   document.querySelectorAll('nav.cmd button').forEach(b => b.classList.toggle('on', b.dataset.t === tab)); { const g = $('#gear'); if (g) g.classList.toggle('on', tab === 'settings'); }
@@ -6068,13 +6131,13 @@ $('#main').addEventListener('click', e => {
   if (a === 'ordmv') { const o = topOrder(), i = o.indexOf(b.dataset.t), j = i + +b.dataset.k; if (i >= 0 && j >= 0 && j < o.length) { [o[i], o[j]] = [o[j], o[i]]; PREFS.order = o; savePrefs(); lastHTML = ''; render(); } return; }
   if (a === 'wview') { const w = WATCH()[+b.dataset.t]; if (!w) return; PREFS.rmode = 'map'; savePrefs(); go('radar'); setTimeout(() => { try { if (MAP) MAP.setView([+w.lat, +w.lon], 9); } catch (er) {} }, 400); return; }
   if (a === 'qkmap') { PREFS.mo = Object.assign({}, PREFS.mo, { qk: true }); PREFS.rmode = 'map'; savePrefs(); go('radar'); return; }
-  if (MAP && /^m(panel|full|home|zoom|spd|fl|day)$|^fplay$/.test(a) && mapAct(a, b)) return;
+  if (MAP && /^m(panel|help|shut|full|home|zoom|spd|fl|day)$|^fplay$/.test(a) && mapAct(a, b)) return;
   if (a === 'mdopen') { MDOPEN = +b.dataset.t; OPEN.add('md' + MDOPEN); if (MAP) MAP.closePopup(); go('euro'); setTimeout(() => { const e = document.getElementById('md-' + MDOPEN); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 400); return; }
   if (a === 'mdmap') { MDFOCUS = +b.dataset.t; PREFS.rmode = 'map'; PREFS.mf = 'radar'; savePrefs(); go('radar'); return; }
   if (a === 'mdtext') { const m = mdAll().find(x => x.id === +b.dataset.t); if (m) { if (window.NativeNet && NativeNet.text) NativeNet.text(m.text); else shareTxt(`Metroid discussion ${m.id}`, m.text); } return; }
   if (a === 'wxtext') { const f = SHR.wx; if (f) { const x = f()[1]; if (window.NativeNet && NativeNet.text) NativeNet.text(x); else shareTxt('Weatherman report', x); } return; }
   if (a === 'wxroll') { WXSEED++; lastHTML = ''; render(); toast('Fresh jokes, same forecast'); return; }
-  if (a === 'wxhide') { if (!PREFS.hide.includes('wx')) PREFS.hide.push('wx'); savePrefs(); lastHTML = ''; render(); toast('Hidden. Turn it back on in Settings › Customize'); return; }
+  if (a === 'wxhide') { if (!PREFS.hide.includes('wx')) PREFS.hide.push('wx'); savePrefs(); lastHTML = ''; render(); toast('Hidden. Turn it back on in Settings › What shows'); return; }
   if (a === 'wtext') { const w = WATCH()[+b.dataset.t], x = w && (ST.walerts.d || {})[wkey(w)]; if (x && x.length) { const t = x.reduce((m, y) => y.lv > m.lv ? y : m); const msg = `${t.ev} for ${w.n} until ${tm(t.ends)}.${t.lv >= 3 ? " Please take shelter if you're there." : ' Keep an eye on the weather.'}`; if (window.NativeNet && NativeNet.share) NativeNet.share('Text', msg); else shareTxt('Text', msg); } return; }
   if (a === 'wdel') { PREFS.watch = WATCH().filter((w, i) => i !== +b.dataset.t); savePrefs(); watchSync(); lastHTML = ''; render(); return; }
   if (a === 'wadd') { watchAdd(WRES[+b.dataset.t]); return; }
@@ -6109,7 +6172,7 @@ $('#main').addEventListener('click', e => {
   else if (a === 'testcd') { nat('testCountdown'); }
   else if (a === 'thr') { const i = +b.dataset.t; THSEL = THSEL === i ? null : i; render(); }
   else if (a === 'ml') { const k = b.dataset.t; PREFS.mo = Object.assign({}, PREFS.mo, { [k]: !mlOn(k) }); savePrefs(); render(); if (MAP) { const o = document.getElementById('mpanel'); if (o && !o.hidden) mPanel(true); if (k === 'flow' || k === 'lbl') mSync(); if (k === 'rot' && mlOn(k)) tick(); } }
-  else if (a === 'rmode') { PREFS.rmode = b.dataset.t; savePrefs(); render(); }
+  else if (a === 'rmode') { mPanelShut(); PREFS.rmode = b.dataset.t; savePrefs(); render(); }
   else if (a === 'clearcrash') { nat('clearCrash'); render(); }
   else if (a === 'silence') { nat('silence'); b.textContent = 'Alarm silenced'; }
   else if (a === 'safe') { nat('silence'); if (!SHOWN.includes(b.dataset.t)) SHOWN.push(b.dataset.t); store.set('shown', SHOWN.slice(-40)); go('weather'); }
@@ -6121,8 +6184,9 @@ $('#main').addEventListener('click', e => {
   else if (a === 'radar') { PREFS.radar = b.dataset.t; savePrefs(); render(); }
   else if (a === 'loop') { PREFS.loop = b.dataset.t === '1'; savePrefs(); render(); }
   else if (a === 'start') { PREFS.start = b.dataset.t; savePrefs(); render(); }
-  else if (a === 'showall') { PREFS.hide = []; savePrefs(); render(); }
-  else if (a === 'nosky') { PREFS.hide = [...new Set([...PREFS.hide, 'planets', 'sky', 'zoo'])]; savePrefs(); render(); }
+  else if (a === 'showall') { PREFS.hide = []; PREFS.show = Object.fromEntries(Object.keys(XT).map(k => [k, true])); savePrefs(); lastHTML = ''; render(); toast('Everything is on'); }
+  else if (a === 'simple') { PREFS.hide = HIDE0.slice(); PREFS.show = {}; PREFS.order = []; savePrefs(); lastHTML = ''; render(); toast('Back to the simple layout'); }
+  else if (a === 'maplay') { PREFS.rmode = 'map'; savePrefs(); go('radar'); setTimeout(() => mPanel(true), 300); }
   else if (a === 'bg') { nat('setBg', !nat('bgEnabled')); render(); }
   else if (a === 'desktest') { nat('deskTest'); }
   else if (a === 'test') { nat('push', 'test-' + Date.now(), 'Metroid Weather test alert', 'Notifications are working. New NWS alerts for your location will look like this.'); nat('vibrate'); }
@@ -6175,6 +6239,8 @@ $('#main').addEventListener('change', e => {
   const cd = e.target.closest('input[data-pref="countdown"]'); if (cd) { nat('setCountdown', cd.checked); if (!cd.checked) nat('countdown', '[]'); else if (ST.alerts.d) onAlerts(); return; }
   const dk = e.target.closest('input[data-desk]'); if (dk) { nat('deskSet', dk.dataset.desk, dk.checked); lastHTML = ''; render(); return; }
   const bgc = e.target.closest('input[data-pref="bg"]'); if (bgc) { nat('setBg', bgc.checked); return; }
+  const xs = e.target.closest('input[data-show]'); if (xs) { PREFS.show = Object.assign({}, PREFS.show, { [xs.dataset.show]: xs.checked }); savePrefs(); lastHTML = ''; render(); return; }
+  const fxs = e.target.closest('input[data-fx]'); if (fxs) { PREFS.fx = Object.assign(FXP(), { [fxs.dataset.fx]: fxs.checked }); savePrefs(); FX.key = ''; lastHTML = ''; render(); fxStillSync(); return; }
   const wf = e.target.closest('input[data-pref="wifiOnly"]'); if (wf) { PREFS.wifiOnly = wf.checked; savePrefs(); return; }
-  const pa = e.target.closest('input[data-pref="alarm"]'); if (pa) { PREFS.alarm = pa.checked; savePrefs(); nat('setAlarm', pa.checked); return; } const c = e.target.closest('input[data-sec]'); if (!c) return; const id = c.dataset.sec; PREFS.hide = c.checked ? PREFS.hide.filter(x => x !== id) : [...new Set([...PREFS.hide, id])]; savePrefs(); });
+  const pa = e.target.closest('input[data-pref="alarm"]'); if (pa) { PREFS.alarm = pa.checked; savePrefs(); nat('setAlarm', pa.checked); return; } const c = e.target.closest('input[data-sec]'); if (!c) return; const id = c.dataset.sec; PREFS.hide = c.checked ? PREFS.hide.filter(x => x !== id) : [...new Set([...PREFS.hide, id])]; savePrefs(); lastHTML = ''; render(); });
 }

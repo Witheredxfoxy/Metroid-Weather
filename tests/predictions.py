@@ -3,7 +3,7 @@ Yukon, OK (NOAA ProbSevere files and NWS alerts in fixtures/dec22) with the app'
 from harness import *
 import harness
 D22 = os.path.join(HERE, 'fixtures', 'dec22'); PSF = json.load(open(D22 + '/probsevere.json')); AL = json.load(open(D22 + '/alerts.json'))
-CLK = [0]; SPCFAIL = [set()]; N = [0, 0]
+CLK = [0]; SPCFAIL = [set()]; NIGHT = [0]; N = [0, 0]
 def ok(c, what): N[0 if c else 1] += 1; print(('ok   ' if c else 'FAIL ') + what)
 def ts(k): return dt.datetime.strptime(k, '%Y%m%d_%H%M%S').replace(tzinfo=dt.timezone.utc).timestamp() * 1000
 def cst(h, m): return dt.datetime(2026, 12, 22, h, m, tzinfo=dt.timezone(dt.timedelta(hours=-6))).timestamp() * 1000
@@ -24,6 +24,12 @@ def fetch(u):
                 k = (p['parameters'].get('VTEC') or [p['id']])[0].split('.')[2:6]; cur[tuple(k)] = f
             return [200, json.dumps({'features': [f for f in cur.values() if f['properties']['messageType'] != 'Cancel' and iso(f['properties']['ends'] or f['properties']['expires']) > now]})]
     if any(k in u for k in SPCFAIL[0]): return [500, '']
+    if NIGHT[0] and 'otlk' in u:  # 12:30 AM: SPC has just replaced tonight's outlook with the one that starts at 6 AM; tonight's (10% tornado) is only in the archive
+        arch, d2 = '/archive/' in u, 'day2' in u
+        if arch and (NIGHT[0] == 'gone' or 'day1otlk_20261226_0100_' not in u): return [404, '']
+        kind = re.search(r'_(cat|torn|wind|hail|prob)\.', u).group(1); v, e = ('202612260100', '202612261200') if arch else ('202612261200', '202612271200') if not d2 else ('202612271200', '202612281200')
+        lab = {'cat': 'ENH', 'torn': '0.10', 'wind': '0.30', 'hail': '0.15'}[kind] if arch else {'cat': 'TSTM'}.get(kind, 'Less Than 2% All Areas')
+        return [200, json.dumps({'features': [{'geometry': {'type': 'Polygon', 'coordinates': [[[-99, 34], [-96, 34], [-96, 37], [-99, 37], [-99, 34]]]}, 'properties': {'LABEL': lab, 'VALID': v, 'EXPIRE': e, 'ISSUE': v}}]})]
     return route45(u)
 async def main():
     async with async_playwright() as p:
@@ -61,6 +67,11 @@ async def main():
           return { full: go([{ t: now - H, h: 60, v: 40 }]), none: go(null) }; }""")
         ok(o['full'][0] >= .15 and o['full'][1] == 3, f"SPC 15% gives at least 15% and 'severe possible' ({o['full']})"); ok(o['none'][0] >= .15 and o['none'][1] == 3, f"the same when the NWS thunder numbers don't load (was cut in half: {o['none']})")
         SPCFAIL[0] = {'day1otlk_torn'}; r = await ev("App.dbg().JOBS.find(j => j.k === 'spc').run().then(() => 'read as zero', e => e.message)"); SPCFAIL[0] = set(); ok('did not load' in r, 'a missing SPC file is an error, not 0% risk: ' + r)
+        # ---- after midnight: storms before 6 AM still get tonight's outlook, not tomorrow's
+        nt = """async () => { const D = App.dbg(), T = window.__T = Date.UTC(2026, 11, 26, 6, 30); D.ST.spc.d = await D.JOBS.find(j => j.k === 'spc').run(); D.ST.spc.at = T; D.resetMemo(); const f = h => { const x = D.spcFor(T + h * 36e5); return x && [x.cat, x.any]; }; return [f(1), f(4), f(8)]; }"""
+        NIGHT[0] = 'yes'; r = await ev(nt); ok(r[0] == ['ENH', 30] and r[1] == ['ENH', 30] and r[2] == ['TSTM', 0], f"at 12:30 AM the hours before 6 AM keep tonight's SPC outlook: {r}")
+        t = await ev("(() => { App.go('weather'); App.dbg().rerender(); const g = document.getElementById('g-svr'); if (!g.open) g.querySelector('summary').click(); return new Promise(r => setTimeout(() => r(document.querySelector('#s-severe').innerText), 400)); })()"); ok('Tonight' in t and 'Enhanced' in t and '10%' in t, 'and the severe card shows it as Tonight')
+        NIGHT[0] = 'gone'; r = await ev(nt); ok(r[0] == ['ENH', 30], f'if the archive copy is missing, the one already loaded is kept: {r}'); NIGHT[0] = 0; await ev("window.__T = 0; App.dbg().ST.spc.d = null; App.dbg().resetMemo()")
         # ---- saving and grading
         g = await ev("""() => { const D = App.dbg(), L = D.lrn(), day = i => D.dayKey(Date.now() - i * 864e5); L.days = {}; L.nc = null;
           for (let i = 2; i < 16; i++) L.days[day(i)] = { fc: { S: 0, G: 0, T: 0.02, c: -1, n: 24, lv: 0 }, out: { sev: false, n: 0, warn: '', ts: false, th: [] } };
