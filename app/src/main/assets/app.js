@@ -1453,8 +1453,8 @@ const MLAY = {
   spc: { n: 'SPC risk', own: 1 },
   haz: { n: 'Watches and advisories', url: MS + 'eventdriven/rest/services/WWA/watch_warn_adv/MapServer/export' + TILE + '&layers=show:1&layerDefs=' + encodeURIComponent(JSON.stringify({ 1: "sig IN ('W','A','Y')" })) + '&f=image', z: 206, op: 0.32 },
   sat: { n: 'Clouds under the radar', wms: 'https://nowcoast.noaa.gov/geoserver/satellite/wms', layer: () => satDay() ? 'goes_visible_imagery' : 'goes_longwave_imagery', z: 205, op: 0.8 },
-  tmp: { n: 'Station temperatures', obs: 1, z: 240 },
-  wnd: { n: 'Station wind', obs: 1, z: 241 },
+  tmp: { n: 'Temperatures at stations', obs: 1, z: 240 },
+  wnd: { n: 'Wind at stations', obs: 1, z: 241 },
   flow: { n: 'Moving wind lines', own: 1, d: 1 },
   lbl: { n: 'Town names', own: 1, d: 1 },
   cty: { n: 'County names', own: 1 },
@@ -1580,14 +1580,14 @@ function mapLayers() {
   Object.keys(MLAY).forEach(k => {
     const m = MLAY[k], on = k === 'sat' ? mLay() === 'sat' || (mlOn('sat') && mLay() === 'radar') : mlOn(k);
     if (m.obs || m.mine || m.own) return;
-    if (on && !LAYS[k]) { const ln = typeof m.layer === 'function' ? m.layer() : m.layer; LAYS[k] = (m.vel ? velLayer() : m.wms ? L.tileLayer.wms(m.wms, { layers: ln, format: 'image/png', transparent: true, version: '1.3.0', pane: 'p' + k, opacity: m.op }) : new EXP(m.url + '&_=' + Math.floor(Date.now() / 6e5), { pane: 'p' + k, opacity: m.op })).addTo(MAP); LAYS[k]._ln = ln; }
+    if (on && !LAYS[k]) { const ln = typeof m.layer === 'function' ? m.layer() : m.layer; LAYS[k] = (m.vel ? velLayer() : m.wms ? L.tileLayer.wms(m.wms, { layers: ln, format: 'image/png', transparent: true, version: '1.3.0', pane: 'p' + k, opacity: m.op }) : new EXP(k === 'haz' ? hazUrl(HAZQ) : m.url, { pane: 'p' + k, opacity: k === 'haz' && tlStops()[tlCur()].k === 'f' ? 0 : m.op })).addTo(MAP); LAYS[k]._ln = ln; }
     else if (!on && LAYS[k]) { MAP.removeLayer(LAYS[k]); delete LAYS[k]; }
   });
   if (mlOn('lak') && !LAKL) LAKL = new EXP(LAKE_URL, { pane: 'lake', opacity: 0.5, minZoom: 6 }).addTo(MAP); else if (!mlOn('lak') && LAKL) { MAP.removeLayer(LAKL); LAKL = null; }
   mRef();
   obsLayer(); refLabels();
   if (LAYS.vel && LAYS.vel.wmsParams._t !== Math.floor(radT / 6e4)) LAYS.vel.setParams({ _t: Math.floor(radT / 6e4) });
-  MCV.style.opacity = mlOn('vel') && mLay() === 'radar' ? 0.3 : mlOn('sat') && mLay() === 'radar' ? 0.85 : 1; if (LAYS.sat) LAYS.sat.setOpacity(mLay() === 'sat' ? 1 : MLAY.sat.op);
+  mLive(); if (LAYS.haz) hazSync(tlStops()[tlCur()]);
 }
 /* ---------- the time bar ---------- */
 /* t: 0 is now, otherwise a time. The bar's stops are the past hour (radar), now, the next 18 hours and then every 3 hours. */
@@ -1608,7 +1608,7 @@ let MB = null;          // the area loaded, a bit larger than the view
 const MFC = new Map();  // loaded grids, newest last
 const mKeep = (k, g) => { g.key = k; MFC.delete(k); MFC.set(k, g); let b = 0; for (const x of MFC.values()) b += mBytes(x); for (const [q, x] of MFC) { if (b <= 20e6 || q === k) break; b -= mBytes(x); MFC.delete(q); } return g; };
 /* About 20 MB of maps at most, so Android has no reason to stop the app's display while the map is open */
-const mBytes = g => (g.v.BYTES_PER_ELEMENT + (g.U ? 8 : 0) + (g.uh ? 4 : 0)) * g.nx * g.ny;
+const mBytes = g => (g.v.BYTES_PER_ELEMENT + (g.U ? 8 : 0) + (g.T2 ? 4 : 0) + (g.uh ? 4 : 0)) * g.nx * g.ny;
 function mBox() {
   const b = MAP.getBounds(), w = b.getWest(), e = b.getEast(), s = b.getSouth(), n = b.getNorth(), W = e - w, H = n - s;
   if (MB && w >= MB.w && e <= MB.e && s >= MB.s && n <= MB.n && MB.e - MB.w < W * 2.6) return MB;
@@ -1644,26 +1644,29 @@ async function mFile(lay, t, B) {
   const R = await mRuns(), h = r => Math.round((t - r.ref) / 36e5), r = lay !== 'rain' && R.hr && h(R.hr) <= 18 ? R.hr : R.ext && h(R.ext) <= 48 ? R.ext : R.hr, f = Math.max(lay === 'rain' ? 1 : 0, h(r)); if (f > 48) throw new Error('that hour is not out yet');
   return { id: `h${r.ref}:${f}`, src: 'HRRR', ref: r.ref, f, u: `${NOMADS}?dir=%2Fhrrr.${r.day}%2Fconus&file=hrrr.t${p2(r.h)}z.wrfsfcf${p2(f)}.grib2` };
 }
-const mUV = lay => lay === 'wnd' || lay === 'feel' || (!!MF[lay].uv && mlOn('flow') && !mStill());
+const mUV = (lay, st) => lay === 'wnd' || lay === 'feel' || (!!MF[lay].uv && mlOn('flow') && !mStill()) || (!!st && st.k === 'f' && mlOn('wnd'));
+/* 5.2.1: with station temperatures on, a forecast hour also brings the 2 m temperature, in the same download (about 0.1 MB in all) */
+const mT2 = (lay, st) => st.k === 'f' && mlOn('tmp') && lay !== 'tmp';
+const mXt = (lay, st) => (mUV(lay, st) ? 1 : 0) + (mT2(lay, st) ? 2 : 0);
 async function mGrid(lay, st, B) {
   if (lay === 'radar' && st.k !== 'f') return radGrid(st, B);
   if (PREFS.wifiOnly && nat('metered') === true) throw new Error('Forecast maps wait for Wi-Fi (Settings → Look and units → Data use)');
   if (MF[lay].near && mWide(B)) throw new Error('Zoom in to see smoke');
-  const t = st.t || Date.now(), F = await mFile(lay, t, B), uv = mUV(lay), k = `m|${lay}|${F.id}|${B.k}|${uv ? 1 : 0}`, hit = MFC.get(k) || MFC.get(`m|${lay}|${F.id}|${B.k}|1`); if (hit) return hit;
-  let ms; try { ms = grib2(await getB(`${F.u}${F.src === 'GFS' ? MFV[lay].replace('MSLMA', 'PRMSL') : MFV[lay]}${uv ? MFUV : ''}&subregion=&toplat=${B.n}&leftlon=${B.w}&rightlon=${B.e}&bottomlat=${B.s}`)); } catch (e) { if (F.src === 'GFS' && /404/.test(e.message) && !MRUN.gfs) { MRUN.gfs = 1; return mGrid(lay, st, B); } throw e; }
+  const t = st.t || Date.now(), F = await mFile(lay, t, B), uv = mUV(lay, st), t2 = mT2(lay, st), xt = mXt(lay, st), k = `m|${lay}|${F.id}|${B.k}|${xt}`, hit = [xt, 1, 2, 3].filter(x => (x & xt) === xt).map(x => MFC.get(`m|${lay}|${F.id}|${B.k}|${x}`)).find(Boolean); if (hit) return hit;
+  let ms; try { ms = grib2(await getB(`${F.u}${F.src === 'GFS' ? MFV[lay].replace('MSLMA', 'PRMSL') : MFV[lay]}${uv ? MFUV : ''}${t2 && lay !== 'feel' ? MFV.tmp : ''}&subregion=&toplat=${B.n}&leftlon=${B.w}&rightlon=${B.e}&bottomlat=${B.s}`)); } catch (e) { if (F.src === 'GFS' && /404/.test(e.message) && !MRUN.gfs) { MRUN.gfs = 1; return mGrid(lay, st, B); } throw e; }
   const pick = (c, n, l) => ms.filter(m => m.disc === 0 && m.cat === c && m.num === n && (l == null || m.surf === l)).sort((a, b) => a.ft - b.ft)[0], U = pick(2, 2), V = pick(2, 3);
   const A = lay === 'radar' ? pick(16, 196) : lay === 'tmp' ? pick(0, 0) : lay === 'gst' ? pick(2, 22) : lay === 'rain' ? pick(1, 8) : lay === 'fuel' ? pick(7, 6) : lay === 'feel' ? pick(0, 0) : lay === 'hum' ? pick(1, 1) : lay === 'cld' ? pick(6, 1) : lay === 'prs' ? pick(3, 198) || pick(3, 1) : lay === 'snow' ? pick(1, 11) : lay === 'smk' ? pick(20, 0) : U, Hm = lay === 'feel' ? pick(1, 1) : null; if (!A) throw new Error('that hour is not out yet');
   const n = A.nx * A.ny, v = new Float32Array(n), cv = lay === 'tmp' ? k2f : lay === 'gst' ? ms2mph : lay === 'rain' ? x => x / 25.4 : lay === 'prs' ? x => x / 3386.39 : lay === 'snow' ? x => x * 39.37 : lay === 'smk' ? x => x * 1e9 : x => x, lo = MF[lay].s[0][0];
   for (let i = 0; i < n; i++) { const x = lay === 'wnd' ? ms2mph(Math.hypot(U.v[i], V.v[i])) : lay === 'feel' ? feelF(k2f(A.v[i]), Hm ? Hm.v[i] : 50, ms2mph(Math.hypot(U.v[i], V.v[i]))) : cv(A.v[i]); v[i] = isFinite(x) ? x : lo; }
-  const g = { nx: A.nx, ny: A.ny, v, sc: 1, t: F.ref + F.f * 36e5, ref: F.ref, src: F.src, lcc: A.tmpl3 === 30, m: Object.assign({}, A, { v: null }) }; if (U && V) { g.U = U.v; g.V = V.v; } const uh = lay === 'radar' && pick(7, 199); if (uh) g.uh = uh.v;
+  const g = { nx: A.nx, ny: A.ny, v, sc: 1, t: F.ref + F.f * 36e5, ref: F.ref, src: F.src, lcc: A.tmpl3 === 30, m: Object.assign({}, A, { v: null }) }; if (U && V) { g.U = U.v; g.V = V.v; } const T2 = t2 && pick(0, 0, 103); if (T2 && T2.nx === A.nx) { g.T2 = new Float32Array(n); for (let i = 0; i < n; i++) g.T2[i] = k2f(T2.v[i]); } const uh = lay === 'radar' && pick(7, 199); if (uh) g.uh = uh.v;
   return mKeep(k, g);
 }
 /* NWS wind chill at 50° and below, heat index at 80° and above, the air temperature between */
 const feelF = (T, h, w) => T <= 50 && w >= 3 ? Math.min(T, 35.74 + 0.6215 * T - 35.75 * Math.pow(w, 0.16) + 0.4275 * T * Math.pow(w, 0.16)) : T >= 80 && h >= 40 ? Math.max(T, -42.379 + 2.04901523 * T + 10.14333127 * h - 0.22475541 * T * h - 0.00683783 * T * T - 0.05481717 * h * h + 0.00122874 * T * T * h + 0.00085282 * T * h * h - 0.00000199 * T * T * h * h) : T;
 const MLD = new Map(), MGOT = new Map(); // downloads under way, and which loaded grid each stop uses
-function mLoad(lay, st, B = MB) { const k = `${lay}|${st.t || 'now'}|${B.k}|${mUV(lay)}`; let p = MLD.get(k); if (!p) { p = mGrid(lay, st, B).then(g => { MGOT.set(k, [g.key, Date.now()]); if (MGOT.size > 300) MGOT.clear(); return g; }).finally(() => MLD.delete(k)); MLD.set(k, p); } return p; }
+function mLoad(lay, st, B = MB) { const k = `${lay}|${st.t || 'now'}|${B.k}|${mXt(lay, st)}`; let p = MLD.get(k); if (!p) { p = mGrid(lay, st, B).then(g => { MGOT.set(k, [g.key, Date.now()]); if (MGOT.size > 300) MGOT.clear(); return g; }).finally(() => MLD.delete(k)); MLD.set(k, p); } return p; }
 /* The grid for a stop if it is already here */
-function mPeek(lay, st, B = MB) { const x = B && MGOT.get(`${lay}|${st.t || 'now'}|${B.k}|${mUV(lay)}`); return x && (st.t || Date.now() - x[1] < 12e4) ? MFC.get(x[0]) || null : null; }
+function mPeek(lay, st, B = MB) { const x = B && MGOT.get(`${lay}|${st.t || 'now'}|${B.k}|${mXt(lay, st)}`); return x && (st.t || Date.now() - x[1] < 12e4) ? MFC.get(x[0]) || null : null; }
 let MCUR = null, MSEQ = 0; // the grid on screen
 const mMsg = (t, hold) => { const e = document.getElementById('mmsg'); clearTimeout(TL.mt); if (!e) return; e.hidden = !t; e.textContent = t || ''; if (t && !hold) TL.mt = setTimeout(() => { e.hidden = true; }, 6000); };
 /* An empty map says it is empty, so it can't be mistaken for one that didn't load */
@@ -1673,18 +1676,48 @@ function mNone(g, lay, B, st) { const q = MNONE[lay]; if (!q || TL.play) return 
 async function mSync() {
   if (!MAP || !MAP.getSize().x) return; if (!MB) mBox();
   const S = tlStops(), i = tlCur(S), st = S[i], lay = mLay(), n = ++MSEQ, B = MB; clearTimeout(TL.rt); tlUI(S, i);
-  mOver(st); boltDraw(st);
-  if (MF[lay].tile) { MCUR = null; MCV.getContext('2d').clearRect(0, 0, MCV.width, MCV.height); mMsg(''); townDraw(); flowStart(); return true; }
-  const slow = setTimeout(() => { if (n === MSEQ) mMsg(st.k === 'f' ? `Loading ${fHM(st.t)}…` : 'Loading…', 1); }, 350);
+  mOver(st); boltDraw(st); mLive(st); hazSync(st); if (st.k !== 'f') obsDraw(st);
+  if (MF[lay].tile) { mBlank(); mMsg(st.k === 'n' ? '' : 'Satellite pictures are live only. This is the latest one.', 1); townDraw(); flowStart(); obsDraw(st); return true; }
+  const slow = setTimeout(() => { if (n === MSEQ) { mMsg(st.k === 'f' ? `Loading ${fHM(st.t)}…` : 'Loading…', 1); obsDraw(st); } }, 350);
   try {
     const g = await mLoad(lay, st, B); clearTimeout(slow); if (n !== MSEQ || B !== MB) return;
-    MCUR = { st, lay, g }; MCV.place(1); mPaint(MCV, g, lay); mMsg(mNone(g, lay, B, st)); tlUI(S, i); townDraw(); flowStart(); rotDraw(st);
+    MCUR = { st, lay, g }; MCV.place(1); mPaint(MCV, g, lay); mMsg(mNone(g, lay, B, st)); tlUI(S, i); townDraw(); flowStart(); rotDraw(st); obsDraw(st);
     if (!TL.play && st.k === 'f') { const nx = S[i + 1]; if (nx) mLoad(lay, nx, B).catch(() => {}); } // the next hour is ready when the finger gets there
     return true;
   } catch (e) {
-    clearTimeout(slow); if (n !== MSEQ) return false; const own = /Wi-Fi|not out|^Zoom/.test(e.message), off = /^HTTP (0|-1)$|timeout|fetch|network|resolve host|unreachable/i.test(e.message);
+    clearTimeout(slow); if (n !== MSEQ) return false; if (MCUR && MCUR.st.t !== st.t) { mBlank(); RVL.clearLayers(); townDraw(); flowStart(); } obsDraw(st); // never leave another hour's map under this hour's label
+    const own = /Wi-Fi|not out|^Zoom/.test(e.message), off = /^HTTP (0|-1)$|timeout|fetch|network|resolve host|unreachable/i.test(e.message);
     mMsg(nmPaused() && st.k === 'f' ? nmMsg() + '.' : own ? e.message + '.' : off ? 'No connection to NOAA. Trying again every 15 seconds.' : `This map didn't load (${e.message}). Trying again every 15 seconds.`, 1);
     if (!own) TL.rt = setTimeout(() => { if (mapOpen() && !TL.play) mSync(); }, 15e3); return false; }
+}
+const mBlank = () => { MCUR = null; MCV.getContext('2d').clearRect(0, 0, MCV.width, MCV.height); };
+/* Velocity and the clouds under the radar are live pictures: they show at Now only */
+function mLive(st = tlStops()[tlCur()]) {
+  const on = st.k === 'n' && !TL.play, rad = mLay() === 'radar', vel = on && mlOn('vel'), sat = on && mlOn('sat');
+  if (LAYS.vel) LAYS.vel.setOpacity(vel ? MLAY.vel.op : 0); if (LAYS.sat) LAYS.sat.setOpacity(!rad ? 1 : sat ? MLAY.sat.op : 0);
+  MCV.style.opacity = rad && vel ? 0.3 : rad && sat ? 0.85 : 1;
+}
+/* Watches and advisories: at Now everything NWS has issued, at a later hour only what is in effect then. NOAA's map service keeps the
+   times as text, so the list of start and end times in the area is read first (1 to 25 KB, every 5 minutes) and the wrong ones left out.
+   Anything not on the list still shows. */
+const HAZT = { k: '', at: 0, L: null, p: null }, HAZQ = "sig IN ('W','A','Y')";
+const hazUrl = w => MLAY.haz.url.replace(/layerDefs=[^&]*/, 'layerDefs=' + encodeURIComponent(JSON.stringify({ 1: w }))) + '&_=' + Math.floor(Date.now() / 3e5);
+function hazTimes(B) {
+  if (HAZT.k === B.k && HAZT.L && Date.now() - HAZT.at < 3e5) return Promise.resolve(HAZT.L);
+  if (!HAZT.p || HAZT.pk !== B.k) { HAZT.pk = B.k; HAZT.p = getJ(`${MS}eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1/query?where=${encodeURIComponent(HAZQ)}&geometry=${B.w},${B.s},${B.e},${B.n}&geometryType=esriGeometryEnvelope&inSR=4326&outFields=onset,ends&returnDistinctValues=true&returnGeometry=false&f=json`).then(j => { if (!j || !j.features) throw new Error('no list'); HAZT.k = B.k; HAZT.at = Date.now(); return (HAZT.L = j.features.map(f => f.attributes)); }).finally(() => { HAZT.p = null; }); }
+  return HAZT.p;
+}
+async function hazSync(st) {
+  const y = LAYS.haz; if (!y || !MB) return; let w = HAZQ;
+  if (st.k === 'f') {
+    let L; try { L = await hazTimes(MB); } catch (e) { L = null; }
+    if (LAYS.haz !== y || tlStops()[tlCur()].t !== st.t) return; // moved on while it loaded
+    if (!L) { y.setOpacity(0); return; }
+    const q = a => [...new Set(a)].map(x => `'${String(x).replace(/'/g, '')}'`).join(','), late = q(L.filter(a => Date.parse(a.onset) > st.t).map(a => a.onset)), over = q(L.filter(a => Date.parse(a.ends) <= st.t).map(a => a.ends));
+    w += (late ? ` AND onset NOT IN (${late})` : '') + (over ? ` AND ends NOT IN (${over})` : '');
+    if (w.length > 1500) { mMsg('Zoom in to see watches and advisories for this hour.'); y.setOpacity(0); return; }
+  }
+  y.setOpacity(MLAY.haz.op); const u = hazUrl(w); if (y._url !== u) y.setUrl(u);
 }
 /* ---------- the day and hour strip: swipe it, the time in the middle is the one on the map ---------- */
 const HRW = 64, TLS = { k: '', S: [], want: 0, user: 0, hand: 0, to: 0 };
@@ -1930,7 +1963,7 @@ const obsCol = f => f <= 10 ? '#8a5cff' : f <= 25 ? '#3d7bff' : f <= 35 ? '#3fb6
 async function obsLayer() {
   if (!MAP) return;
   const want = mlOn('tmp') || mlOn('wnd');
-  if (!want) { if (OBSL.g) { MAP.removeLayer(OBSL.g); OBSL.g = null; } OBSL.key = ''; OBSL.n = 0; OBSL.msg = ''; clearTimeout(OBSL.rt); return; }
+  if (!want) { if (OBSL.g) { MAP.removeLayer(OBSL.g); OBSL.g = null; } OBSL.key = OBSL.dk = ''; OBSL.fs = null; OBSL.n = 0; OBSL.msg = ''; clearTimeout(OBSL.rt); return; }
   const z = MAP.getZoom(), lyr = z >= 9 ? 60 : z >= 8 ? 50 : z >= 7 ? 40 : 30, b = MAP.getBounds().pad(0.1), r = v => v.toFixed(1);
   const key = [lyr, r(b.getWest()), r(b.getSouth()), r(b.getEast()), r(b.getNorth()), mlOn('tmp'), mlOn('wnd'), Math.floor(Date.now() / 6e5), U().t, U().w].join(',');
   if (key === OBSL.key || OBSL.busy) return;
@@ -1939,18 +1972,26 @@ async function obsLayer() {
     const j = await getJ(`${OBSQ}${lyr}/query?where=1%3D1&geometry=${r(b.getWest())},${r(b.getSouth())},${r(b.getEast())},${r(b.getNorth())}&geometryType=esriGeometryEnvelope&inSR=4326&outFields=stationname,temperature,winddir,windspeed,windgust,timeobs&returnGeometry=true&outSR=4326&f=json`);
     const fs = ((j && j.features) || []).filter(f => f.geometry && Date.now() - f.attributes.timeobs < 3 * 36e5).slice(0, 400);
     if (!MAP || !(mlOn('tmp') || mlOn('wnd'))) return;
-    const g = L.layerGroup(), taken = [...(LX() ? [[LX().lat, LX().lon]] : []), ...(mlOn('pl') ? WATCH().map(w => [+w.lat, +w.lon]) : [])].map(q => MAP.latLngToContainerPoint(q)); OBSL.n = 0;
-    fs.forEach(f => {
-      const a = f.attributes, T = a.temperature, ws = a.windspeed != null ? a.windspeed * 1.15078 : null, rot = a.winddir != null ? (a.winddir + 180) % 360 : null;
-      const tH = mlOn('tmp') && T != null ? `<b style="background:${obsCol(T)}">${tc(T)}</b>` : '', wH = mlOn('wnd') && ws != null ? (ws < 2 ? '<em>calm</em>' : `<svg viewBox="-8 -8 16 16" aria-hidden="true" style="transform:rotate(${rot}deg)"><path d="M0 -7 L4.5 2 L0 0 L-4.5 2Z"/></svg><em>${sp(ws)}${a.windgust ? 'g' + sp(a.windgust * 1.15078) : ''}</em>`) : '';
-      if (!tH && !wH) return; const pp = MAP.latLngToContainerPoint([f.geometry.y, f.geometry.x]); if (taken.some(q => Math.abs(q.x - pp.x) < 92 && Math.abs(q.y - pp.y) < 30)) return; taken.push(pp);
-      OBSL.n++;
-      L.marker([f.geometry.y, f.geometry.x], { icon: L.divIcon({ className: 'obsm', html: tH + wH, iconSize: null }), interactive: false, keyboard: false }).addTo(g);
-    });
-    if (OBSL.g) MAP.removeLayer(OBSL.g);
-    OBSL.g = g.addTo(MAP); OBSL.key = key; OBSL.at = Date.now();
-    obsMsg(OBSL.n ? '' : 'No station reports in view right now; zoom out to see more.');
+    OBSL.fs = fs.map(f => { const a = f.attributes; return { la: f.geometry.y, lo: f.geometry.x, T: a.temperature, w: a.windspeed != null ? a.windspeed * 1.15078 : null, g: a.windgust ? a.windgust * 1.15078 : 0, to: a.winddir != null ? (a.winddir + 180) % 360 : 0 }; });
+    OBSL.key = key; OBSL.at = Date.now(); obsDraw();
   } catch (e) { OBSL.key = ''; obsMsg(`Station reports didn't load (${e.message}). Trying again shortly.`); clearTimeout(OBSL.rt); OBSL.rt = setTimeout(obsLayer, 20000); } finally { OBSL.busy = false; }
+}
+/* The readings themselves. At Now, and in the past hour, they are the latest reports. In a forecast hour they are the model's numbers for
+   that hour at the same places, taken from the map on screen; until that map is here there are none, never the current ones. */
+function obsDraw(st = tlStops()[tlCur()]) {
+  if (!MAP || !OBSL.fs || !(mlOn('tmp') || mlOn('wnd'))) return;
+  const f = st.k === 'f', G = f && MCUR && MCUR.st.t === st.t ? MCUR.g : null, TT = G && (G.T2 || (MCUR.lay === 'tmp' ? G.v : null)), dk = [OBSL.key, OBSL.at, f ? (G ? G.key : '-') : 'now'].join('|');
+  if (dk === OBSL.dk) return; OBSL.dk = dk; if (OBSL.g) { MAP.removeLayer(OBSL.g); OBSL.g = null; } OBSL.n = 0; if (f && !G) return;
+  const g = L.layerGroup(), taken = [...(LX() ? [[LX().lat, LX().lon]] : []), ...(mlOn('pl') ? WATCH().map(w => [+w.lat, +w.lon]) : [])].map(q => MAP.latLngToContainerPoint(q));
+  const cone = G && G.lcc ? Math.sin((G.m.latin1 || 38.5) * Math.PI / 180) : 0, lov = G && G.lcc ? (G.m.lov > 180 ? G.m.lov - 360 : G.m.lov) : 0;
+  OBSL.fs.forEach(o => {
+    let { T, w, g: gu, to } = o;
+    if (f) { T = TT ? mAt(G, o.la, o.lo, TT) : null; const u = G.U ? mAt(G, o.la, o.lo, G.U) : null, v = u == null ? null : mAt(G, o.la, o.lo, G.V), a = cone * (o.lo - lov) * Math.PI / 180; w = v == null ? null : ms2mph(Math.hypot(u, v)); gu = 0; if (v != null) to = (Math.atan2(Math.cos(a) * u + Math.sin(a) * v, Math.cos(a) * v - Math.sin(a) * u) * 180 / Math.PI + 360) % 360; }
+    const tH = mlOn('tmp') && T != null ? `<b style="background:${obsCol(T)}">${tc(T)}</b>` : '', wH = mlOn('wnd') && w != null ? (w < 2 ? '<em>calm</em>' : `<svg viewBox="-8 -8 16 16" aria-hidden="true" style="transform:rotate(${Math.round(to)}deg)"><path d="M0 -7 L4.5 2 L0 0 L-4.5 2Z"/></svg><em>${sp(w)}${gu ? 'g' + sp(gu) : ''}</em>`) : '';
+    if (!tH && !wH) return; const pp = MAP.latLngToContainerPoint([o.la, o.lo]); if (taken.some(q => Math.abs(q.x - pp.x) < 92 && Math.abs(q.y - pp.y) < 30)) return; taken.push(pp); OBSL.n++;
+    L.marker([o.la, o.lo], { icon: L.divIcon({ className: 'obsm' + (f ? ' fc' : ''), html: tH + wH, iconSize: null }), interactive: false, keyboard: false }).addTo(g);
+  });
+  OBSL.g = g.addTo(MAP); obsMsg(OBSL.n ? '' : 'No station reports in view right now; zoom out to see more.');
 }
 /* Tap the map: the nearest station report and the NWS forecast for that spot */
 async function mapInspect(ll) {
@@ -2045,7 +2086,7 @@ function mScale() {
 function mPanel(open) {
   const p = document.getElementById('mpanel'), sc = MWRAP && MWRAP.querySelector('.rscrim'); if (!p) return; const top = p.hidden ? 0 : p.scrollTop; p.hidden = sc.hidden = !open; if (!open) return;
   const grp = (t, ks) => `<h4>${t}</h4>${ks.filter(k => k !== 'pl' || WATCH().length).map(k => `<button class="rtg${mlOn(k) ? ' on' : ''}" data-act="ml" data-t="${k}" role="switch" aria-checked="${mlOn(k)}"><span>${MLAY[k].n}</span><i></i></button>`).join('')}`;
-  p.innerHTML = `<div class="rlist">${MORD.map(k => `<button class="${mLay() === k ? 'on' : ''}" data-act="mfl" data-t="${k}" aria-pressed="${mLay() === k}"><i>${ico(MF[k].ic)}</i><span>${MF[k].n}</span></button>`).join('')}</div>${grp('Storms', ['rot', 'stm', 'ltg', 'rep', 'vel', 'md'])}${grp('NWS and SPC areas', ['haz', 'spc'])}${grp('Map details', ['lbl', 'cty', 'pl', 'flow', 'lak', 'scl', 'sat', 'tmp', 'wnd', 'qk'])}<p class="mute sm">NWS warnings always show. Forecast hours use about 0.1 MB each, only when you look at them.</p>`; p.scrollTop = top;
+  p.innerHTML = `<div class="rlist">${MORD.map(k => `<button class="${mLay() === k ? 'on' : ''}" data-act="mfl" data-t="${k}" aria-pressed="${mLay() === k}"><i>${ico(MF[k].ic)}</i><span>${MF[k].n}</span></button>`).join('')}</div>${grp('Storms', ['rot', 'stm', 'ltg', 'rep', 'vel', 'md'])}${grp('NWS and SPC areas', ['haz', 'spc'])}${grp('Map details', ['lbl', 'cty', 'pl', 'flow', 'lak', 'scl', 'sat', 'tmp', 'wnd', 'qk'])}<p class="mute sm">Everything follows the hour you pick, except lightning, storm paths, velocity and clouds: those are live, so they show only at Now. Forecast hours use about 0.1 MB each.</p>`; p.scrollTop = top;
 }
 /* The ? sheet: what the symbols mean. The map itself stays clear of explanations. */
 function mHelp(open) { const h = document.getElementById('mhelp'), sc = MWRAP && MWRAP.querySelector('.rscrim'); if (!h) return; if (open) { mPanel(false); h.innerHTML = legend(); h.scrollTop = 0; } h.hidden = sc.hidden = !open; }
@@ -2086,7 +2127,7 @@ function legend() {
   if (mlOn('spc')) x.push(row(sw(SPCC.SLGT || '#f6f67b'), `<b>SPC risk outline:</b> ${Object.keys(SPCC).map(c => `<span class="nb"><b class="d" style="background:${SPCC[c]}"></b> ${CATN[c] || c}</span>`).join(' ')}`));
   if (mlOn('qk')) x.push(row(sw('#ff3b3b', 'd') + sw('#ff8a1f', 'd') + sw('#ffd23f', 'd'), '<b>Quakes:</b> red today, orange 1 to 3 days ago, yellow 3 to 7 days ago.'));
   if (mlOn('sat') || mLay() === 'sat') x.push(row(sw('#cfd9e0', 'sq'), satDay() ? '<b>Satellite:</b> GOES visible clouds, latest picture. It switches to infrared after dark.' : '<b>Satellite:</b> GOES infrared, latest picture. Brighter means colder, taller cloud tops. It switches to visible in daylight.'));
-  if (mlOn('tmp') || mlOn('wnd')) x.push(row(sw('#ffd23f', 'sq'), `<b>Stations:</b> latest reports from NOAA surface stations in view; arrows point where the wind blows. ${OBSL.n ? `${OBSL.n} stations, ${OBSL.at ? tm(OBSL.at) : ''}.` : ''} <span id="obsst" class="c2">${esc(OBSL.msg)}</span>`));
+  if (mlOn('tmp') || mlOn('wnd')) x.push(row(sw('#ffd23f', 'sq'), `<b>Stations:</b> the latest reports, or in an orange hour the forecast temperature and wind for that hour at the same places. Arrows point where the wind blows. ${OBSL.n ? `${OBSL.n} stations, ${OBSL.at ? tm(OBSL.at) : ''}.` : ''} <span id="obsst" class="c2">${esc(OBSL.msg)}</span>`));
   if (x.length) h += '<h4>Also switched on</h4>' + x.join('');
   return h + `<p class="hn">Pick layers, and switch any of these off, from the ${esc(MF[mLay()].n)} button at the bottom left.</p><h4>Other radar views</h4><div class="btns"><button class="btn" data-act="rmode" data-t="loop">NWS radar loop</button>${LMAPS}</div>`;
 }
@@ -5167,7 +5208,7 @@ function secNWR() {
 }
 
 /* Read-only view of the forecast state for the test harness */
-App.dbg = () => ({ psStorms, spcFor, lrnMerge, SETS, PREFS, savePrefs, mdAll, mdReset: () => { MDM.k = ''; }, outlook5, jNCEI, jRadar, envAt, lrnStats, tsOf, sevOf, backupText, ST, HR, TL, tlStops, mSync, mBox, MF, MFC, rotFind, rotDraw, dbzOf, mAt, map: () => MAP, cur: () => MCUR, chgSnap, chgList, CHG, glance, histYear, frzInfo, frzRows, frzChip, frzNext, frzSeasons, dayWord, dayLbl, inTxt, cdChips, warnRow, auroraTonight, ltgClock, derive, WATCH, jour, lrn, learnW, lrnTrack, jBackfill, dayKey, predict, fxDraw, FX, SLOWER, POW: () => POW, styCalc, styOut, spcModes, nhcPos, wpcFlags, bandP, styStats, styPredict, styS, styRep, regionRx, resetMemo: () => { PMEMO.k = ''; O5M.k = ''; LWM.k = ''; }, rerender: () => { lastHTML = ''; render(); }, JOBS, run, RF, analogs, calTab, tfStats, nbmWin, wintry48, refsAt, nmS, NMQ, NMC, gmlFor, grib2, mdStage: () => mdAll().map(m => [m.stage, m.lv, m.ens]) });
+App.dbg = () => ({ MCUR, OBSL, psStorms, spcFor, lrnMerge, SETS, PREFS, savePrefs, mdAll, mdReset: () => { MDM.k = ''; }, outlook5, jNCEI, jRadar, envAt, lrnStats, tsOf, sevOf, backupText, ST, HR, TL, tlStops, mSync, mBox, MF, MFC, rotFind, rotDraw, dbzOf, mAt, map: () => MAP, cur: () => MCUR, chgSnap, chgList, CHG, glance, histYear, frzInfo, frzRows, frzChip, frzNext, frzSeasons, dayWord, dayLbl, inTxt, cdChips, warnRow, auroraTonight, ltgClock, derive, WATCH, jour, lrn, learnW, lrnTrack, jBackfill, dayKey, predict, fxDraw, FX, SLOWER, POW: () => POW, styCalc, styOut, spcModes, nhcPos, wpcFlags, bandP, styStats, styPredict, styS, styRep, regionRx, resetMemo: () => { PMEMO.k = ''; O5M.k = ''; LWM.k = ''; }, rerender: () => { lastHTML = ''; render(); }, JOBS, run, RF, analogs, calTab, tfStats, nbmWin, wintry48, refsAt, nmS, NMQ, NMC, gmlFor, grib2, mdStage: () => mdAll().map(m => [m.stage, m.lv, m.ens]) });
 
 /* ---------- render + boot ---------- */
 /* ====================== 4.4: summary, changes, countdowns, places, history, journal, sharing ====================== */
