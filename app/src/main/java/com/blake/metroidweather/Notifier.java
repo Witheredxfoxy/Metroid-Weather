@@ -261,6 +261,37 @@ final class Notifier {
         if (nm != null) nm.notify(id, n);
     }
 
+    /** A watch or warning is over: same sound as when it came (silent channel when quiet), in the place its notification had. */
+    static void ended(Context c, int id, String title, String text, String share, String sms, boolean quiet) {
+        if (!allowed(c)) return;
+        ensureChannel(c);
+        Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TEXT, share);
+        Icon ic = Icon.createWithResource(c, R.drawable.ic_stat);
+        Notification.Builder b = new Notification.Builder(c, quiet ? QUIET : CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setColor(0xFF5CC9EA)
+                .setCategory(Notification.CATEGORY_EVENT)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setAutoCancel(true)
+                .setGroup(GROUP)
+                .setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
+                .setTimeoutAfter(6 * 3_600_000L)
+                .setContentIntent(openApp(c, "alerts", 20 + (id & 0xff)))
+                .addAction(new Notification.Action.Builder(ic, "Radar", openApp(c, "radar", 300 + (id & 0xff))).build());
+        if (sms != null) {
+            b.addAction(new Notification.Action.Builder(ic, "Text", PendingIntent.getActivity(c, 900 + (id & 0xff),
+                    new Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:")).putExtra("sms_body", sms), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
+        } else {
+            b.addAction(new Notification.Action.Builder(ic, "Share", PendingIntent.getActivity(c, id, Intent.createChooser(send, "Share alert"),
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
+        }
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm != null) nm.notify(id, b.build());
+    }
+
     /** Summary for the alert group: shown when two or more alerts are in the shade. */
     static void summary(Context c) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);

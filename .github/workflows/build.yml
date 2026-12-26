@@ -26,6 +26,8 @@ jobs:
           node --check app/src/main/assets/app.js
           node --check desktop/src-tauri/shim.js
           npx --yes eslint@9 --quiet -c tests/eslint.config.mjs app/src/main/assets/app.js desktop/src-tauri/shim.js
+      - name: Windows rules for saying a warning ended
+        run: cargo test --manifest-path tests/ended/Cargo.toml
 
   tests:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork

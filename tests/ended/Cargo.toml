@@ -1,0 +1,15 @@
+# Tests the Windows app's "it ended" rules on their own (desktop/src-tauri/src/ended.rs): cargo test --manifest-path tests/ended/Cargo.toml
+[package]
+name = "ended-test"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "../../desktop/src-tauri/src/ended.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[workspace]

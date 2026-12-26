@@ -19,6 +19,10 @@ Pick the **location** on first launch, or any time by tapping the place name on 
 
 **Settings → Look and units → Color theme:** Auto follows the seasons and holidays (Christmas, New Year, Valentine's, St. Patrick's, Easter, Memorial Day, July 4, Veterans Day, Halloween, Thanksgiving), or pick one of 14 themes. The phone's bars and the home-screen widgets match, in dark and light. Warning colors and the radar map never change.
 
+**New in 5.4: know when a warning ends.**
+- When a watch or warning that was announced is over, the app says so the same way: a notification with sound, spoken when spoken alerts are on, and a pop-up on Windows. It says whether NWS ended it early or it no longer covers you, and lists what is still in effect. Places you watch get it too.
+- It asks NWS a second time before saying so, stays quiet when a new warning took over or a tornado warning is in effect, and never says "all clear". Switch and test button under Settings → Alert notifications → When it ends.
+
 **New in 5.3: colors for every season.**
 - 14 color themes. Auto follows the seasons and holidays by date, or pick one in Settings → Look and units. The phone's bars match. Warning colors and the radar map never change.
 - A new icon, the radar bolt, on Android (with a one-color version), Windows, notifications and the header.

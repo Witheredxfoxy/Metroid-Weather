@@ -2211,6 +2211,7 @@ function setNotif() {
     + (h.qOn === undefined ? '' : spanel('Quiet hours', tg2('data-hz="qOn"', h.qOn, 'Quiet at night', 'Watches, advisories and heads-ups arrive silently during these hours. Warnings and the tornado alarm always sound.') + sbody(`<p class="sgh">From</p>${sseg('qFrom', Number(h.qFrom), [21, 22, 23].map(x => [x * 60, hrTxt(x)]))}<p class="sgh">Until</p>${sseg('qTo', Number(h.qTo), [6, 7, 8].map(x => [x * 60, hrTxt(x)]))}`)))
     + spanel('Snooze', sbody(sn > Date.now() ? `<p class="sm"><b class="c1">Snoozed until ${tm(sn)}.</b> ${DESK ? 'Watches and advisories don\'t pop up. Warnings and the alarm still do.' : 'Watches, advisories and heads-ups arrive silently. Warnings and the alarm still sound.'}</p><div class="btns"><button class="btn" data-act="snooze" data-t="0">Resume now</button></div>` : `<p class="sm">Quiet watches, advisories and heads-ups for a while. Warnings and the alarm always come through.</p><div class="btns">${[[60, '1 hour'], [180, '3 hours'], [480, '8 hours']].map(([m, n]) => `<button class="btn" data-act="snooze" data-t="${m}">${n}</button>`).join('')}</div>`))
     + spanel('Notify me for', `<div class="tg2 lockd"><span><b>Tornado warnings and emergencies</b><small>Also extreme wind warnings and flash flood emergencies. Always on, so the most dangerous alerts can't be switched off by accident.</small></span>${ico('ui-lock', 'lk')}</div>` + ALV.map(([k, n, d]) => tg2(`data-hz="${k}"`, on(k), n, d)).join(''))
+    + (h.endOn === undefined ? '' : spanel('When it ends', tg2('data-hz="endOn"', on('endOn'), 'Say when a watch or warning ends', `${DESK ? 'A pop-up, like when it started,' : 'Same sound as when it started, and read out loud if spoken alerts are on,'} with what is still in effect. Also when NWS ends one early or it no longer covers you.`) + sbody('<div class="btns"><button class="btn" data-act="testend">Test it</button></div>'), 'The app asks NWS a second time before it says a warning is over. It is not an all clear: check the radar too.'))
     + spanel('Alert types', ACAT.map(([k, n, d]) => tg2(`data-hz="${k}"`, on(k), n, d)).join(''), 'An alert notifies you only when both its level and its type are on. Switching these off never hides anything in the app: every alert for your location still shows on the Alerts tab.')
     + (DESK ? spanel('More', sgo('Windows notification settings', 'Sound, banners and Do not disturb', 'oset', 'notifications') + sbody('<p class="sm">One pop-up per alert: NWS updates to an alert you already saw stay quiet. Tornado warnings and emergencies, extreme wind warnings and flash flood emergencies also sound the alarm (Settings → Tornado alarm and shelter).</p><div class="btns"><button class="btn" data-act="test">Send a test alert</button></div>'))
       : spanel('More', sgo('Sound and vibration', 'Android settings for each kind of notification', 'oset', 'notifications') + sbody('<p class="sm">One notification per warning: NWS updates refresh it quietly, and you are alerted again only if it gets worse. Flood advisories, flood warnings and other advisories that NWS issues one after another share one notification: a new one within 2 hours replaces the last silently. Flash flood, tornado and severe storm warnings always sound. Each notification has Radar, Snooze 1 h and Share buttons.</p><div class="btns"><button class="btn" data-act="test">Send a test alert</button></div>')));
@@ -2327,6 +2328,12 @@ function setUpdate() {
 }
 /* ---------- 4.5: What's new, every version in short (newest first) ---------- */
 const CHANGES = [
+  { v: '5.4', d: 'Dec 2026', t: 'Know when a warning ends', i: [
+    'Safety: when a watch or warning ends, the app now says so the same way it was announced, with sound and out loud if spoken alerts are on. Before, the notification just disappeared.',
+    'It says if NWS ended it early or it no longer covers you, and lists what is still in effect.',
+    'It asks NWS a second time first, and stays quiet when a new warning took over or a tornado warning is on. It is not an all clear.',
+    'Works for places you watch too, and as a pop-up on Windows. Switch and test button: Settings, Alert notifications, When it ends.',
+  ] },
   { v: '5.3', d: 'Dec 2026', t: 'Colors for every season', i: [
     'Color themes that follow the seasons and holidays by themselves, or pick one of 14 in Settings, Look and units. The bars at the top and bottom of the phone match.',
     'Warning colors and the radar map stay the same in every theme.',
@@ -6336,6 +6343,7 @@ $('#main').addEventListener('click', e => {
   else if (a === 'maplay') { PREFS.rmode = 'map'; savePrefs(); go('radar'); setTimeout(() => mPanel(true), 300); }
   else if (a === 'bg') { nat('setBg', !nat('bgEnabled')); render(); }
   else if (a === 'desktest') { nat('deskTest'); }
+  else if (a === 'testend') { nat('pushEnded', 'test-end', 'TEST: Tornado Warning ended', 'This is a test. When a warning ends, the app says so like this and lists what is still in effect.', 'This is a test. Tornado Warning has ended.'); }
   else if (a === 'test') { nat('push', 'test-' + Date.now(), 'Metroid Weather test alert', 'Notifications are working. New NWS alerts for your location will look like this.'); nat('vibrate'); }
 });
 document.addEventListener('toggle', e => { const d = e.target; if (d.tagName === 'DETAILS' && d.dataset.k) d.open ? OPEN.add(d.dataset.k) : OPEN.delete(d.dataset.k); }, true);

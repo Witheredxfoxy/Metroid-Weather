@@ -34,6 +34,9 @@ Release finished versions only.
 - The app's own outlooks and discussions say they are not official. Keep "the air could support storms", "storms are forecast"
   and "happening now" separate, and never call a tornado from model numbers alone.
 - Test alerts say TEST.
+- An alert missing from the NWS feed is not proof that it ended. `Ended.java` (phone) and `ended.rs` (Windows) ask NWS a second time before
+  saying so, stay quiet when a tornado warning is in effect or a new warning took over, list what is still in effect, and never say "all clear".
+  Keep the two in step.
 - Color themes never change warning colors or the map, their accents stay clear of the warning colors, and their pictures never look like weather
   (no snowflakes or suns). `tests/phone.py` checks the colors.
 
@@ -69,6 +72,7 @@ python tests/windows.py      Windows bridge, tray, updates, alarm, a few minutes
 python tests/predictions.py  storm odds, tracking and learning, with a replay of the storms of Dec 22, 2026
 python tests/noaa_limit.py   stays under NOAA's request limit (run after touching any model download; see the top of the file)
 python tests/taps.py         presses every button, about 10 minutes; run before a release
+cargo test --manifest-path tests/ended/Cargo.toml   when the Windows app says a warning ended, with a replay of Dec 22, 2026
 SCEN=offline python tests/edge.py     also SCEN=nolo, metric, first
 npx eslint --quiet -c tests/eslint.config.mjs app/src/main/assets/app.js desktop/src-tauri/shim.js
 ```

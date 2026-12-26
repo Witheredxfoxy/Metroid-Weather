@@ -58,6 +58,8 @@ async def main():
         chk('test pop-up', any(c[0] == 'notify' and 'test' in c[1]['title'] for c in calls))
         # alert levels reach Rust
         await page.evaluate("__sset('notif')"); await page.wait_for_timeout(300)
+        await page.click('button[data-act="testend"]'); await page.wait_for_timeout(200)
+        chk('a warning that ends gets a pop-up too, and the test says TEST', any(c[0] == 'notify' and c[1]['title'].startswith('TEST: Tornado Warning ended') for c in calls) and [c for c in calls if c[0] == 'set_prefs'][-1][1]['prefs']['kinds'].get('endOn') is True)
         await page.evaluate("document.querySelector('input[data-hz=lv_adv]').click()"); await page.wait_for_timeout(300)
         sp = [c for c in calls if c[0] == 'set_prefs']
         chk('alert level switch reaches Rust', sp[-1][1]['prefs']['kinds']['lv_adv'] is False and sp[-1][1]['prefs']['kinds']['cat_severe'] is True, sp[-1:])

@@ -77,6 +77,7 @@ public class AlertJob extends JobService {
             IN_JOB.set(true);
             try {
                 check(getApplicationContext());
+                Ended.run(getApplicationContext());
             } catch (Exception ignored) {
             }
             Context app = getApplicationContext();
@@ -197,13 +198,22 @@ public class AlertJob extends JobService {
             int lv = levelOf(ev, p.optString("description", ""), p);
             level = Math.max(level, lv);
             JSONObject prev = state.optJSONObject(key);
+            // We said this one was over and it's back: tell you again, with the alarm if it's that kind.
+            boolean saidOver = prev != null && prev.has("x");
+            if (prev != null) {
+                prev.remove("g");
+                prev.remove("x");
+                prev.remove("q");
+            }
             String prevSent = prev == null ? "" : prev.optString("sent", ""), sent = p.optString("sent", "");
             String kind = Events.kind(p);
             boolean collapse = Events.collapsible(kind, ev, lv);
             // Before recording this message: has another alert of the same kind already notified here recently?
             boolean sameKindRecent = collapse && prev == null && Events.recentSameKind(state, key, kind, now, SAME_KIND_WINDOW);
             Events.Decision d = Events.decide(state, key, ev, lv, Events.severity(p), names, false, now);
+            if (saidOver && d.why == null) d.why = Events.NEW;
             JSONObject st = state.getJSONObject(key);
+            Ended.track(st, p, loc, Loc.gps(c));
             st.put("sent", sent.compareTo(prevSent) > 0 ? sent : prevSent).put("k", kind);
             // One notification per kind for kinds NWS repeats (flood advisories...), one per event otherwise.
             int nid = collapse ? ("kind:" + kind).hashCode() : key.hashCode();
@@ -240,7 +250,10 @@ public class AlertJob extends JobService {
                 String k = it.next();
                 JSONObject s = state.optJSONObject(k);
                 int nid = s == null ? k.hashCode() : s.optInt("nid", k.hashCode());
-                if (!keysNow.contains(k) && !nidsNow.contains(nid) && showing.contains(nid) && nm != null) nm.cancel(nid);
+                boolean gone = !keysNow.contains(k);
+                // The "ended" notice uses the same spot, so leave that one up. Ended.run finds out what happened and says it.
+                if (gone && s != null && !s.has("g")) s.put("g", now);
+                if (gone && !nidsNow.contains(nid) && showing.contains(nid) && nm != null && (s == null || !s.has("x"))) nm.cancel(nid);
             }
             String ak = pr.getString("alarmKey", "");
             if (!ak.isEmpty() && !keysNow.contains(ak)) {
@@ -278,6 +291,7 @@ public class AlertJob extends JobService {
             AutoStorm.apply(c, autoEnd, autoWhy == null ? "" : autoWhy, autoTor);
         } catch (Exception ignored) {
         }
+        Ended.fallback(c, now);
         Hazards.scan(c, feats);
         return out;
     }
