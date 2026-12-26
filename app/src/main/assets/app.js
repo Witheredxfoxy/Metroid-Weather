@@ -2327,6 +2327,13 @@ function setUpdate() {
 }
 /* ---------- 4.5: What's new, every version in short (newest first) ---------- */
 const CHANGES = [
+  { v: '5.3', d: 'Dec 2026', t: 'Colors for every season', i: [
+    'Color themes that follow the seasons and holidays by themselves, or pick one of 14 in Settings, Look and units. The bars at the top and bottom of the phone match.',
+    'Warning colors and the radar map stay the same in every theme.',
+    'New icon: a radar bolt, with a one-color version for phones with themed icons.',
+    'Home-screen widgets use the app\'s theme, in dark and light, and change with the season even when the app is closed.',
+    'Weather effects are back on, kept subtle. If you had them off before 5.2, they stay off. A faint season picture on the top card has its own switch in What shows.',
+  ] },
   { v: '5.2.1', d: 'Dec 2026', t: 'The map follows the hour', i: [
     'Fixed: temperatures and wind at stations stayed on the current readings when you moved ahead on the radar. They now show the forecast for the hour you pick, with an orange edge.',
     'Fixed: watches and advisories showed at hours when they are not in effect. At Now you see everything NWS has issued; at a later hour, only what is in effect then.',
