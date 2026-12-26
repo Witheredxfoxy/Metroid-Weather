@@ -17,6 +17,10 @@ Pick the **location** on first launch, or any time by tapping the place name on 
 
 **Settings → What shows** has a switch for every card, each reading on Now, and each part of the Storms and Alerts tabs. NWS warnings have no switch. **Simple layout** is how a new install starts: horoscopes, the confidence table, the readiness score, shortcut buttons, and moving weather effects and decorations are off until switched on.
 
+**Fixed in 5.2.1: the map follows the hour.**
+- Temperatures and wind at stations show the HRRR (or GFS) forecast for the hour on the strip instead of the current readings, in the same download. Watches and advisories at a later hour show only what is in effect then.
+- Velocity and the clouds under the radar show at Now only, and an hour that doesn't load leaves the map blank with a message.
+
 **New in 5.2: a cleaner app.**
 - Safety: active NWS warnings are the first thing on Now and have no off switch. Between about 11:45 PM and 6 AM the app keeps the SPC outlook for that night (from SPC's archive); before, the new day's outlook had already replaced it.
 - The radar is a page of its own, with explanations and the NWS loop behind a **?** in the corner.
