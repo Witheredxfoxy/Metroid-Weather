@@ -2317,6 +2317,12 @@ function setUpdate() {
 }
 /* ---------- 4.5: What's new, every version in short (newest first) ---------- */
 const CHANGES = [
+  { v: '5.2.1', d: 'Dec 2026', t: 'The map follows the hour', i: [
+    'Fixed: temperatures and wind at stations stayed on the current readings when you moved ahead on the radar. They now show the forecast for the hour you pick, with an orange edge.',
+    'Fixed: watches and advisories showed at hours when they are not in effect. At Now you see everything NWS has issued; at a later hour, only what is in effect then.',
+    'Velocity and the clouds under the radar are live pictures, so they show at Now only. The Satellite layer says it is live only.',
+    'If an hour does not load, the map goes blank and says so instead of keeping another hour on screen.',
+  ] },
   { v: '5.2', d: 'Dec 2026', t: 'A cleaner app', i: [
     'Safety: active NWS warnings are now the first thing on Now, and nothing can switch them off.',
     'Safety: from about 11:45 PM to 6 AM the app had no SPC outlook for storms that same night. It now keeps tonight\'s outlook until 6 AM.',
