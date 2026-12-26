@@ -32,7 +32,7 @@ async def main():
         # 0. NWS warnings come before anything else on Now, and can't be switched off
         first = "document.querySelector('#main > *').innerText"; ok('Tornado Warning' in await ev(first), 'the warning is the first thing on Now')
         await ev("App.dbg().PREFS.hide.push('al'); App.dbg().rerender()"); t = await ev(first); ok('Tornado Warning' in t and 'Watch' not in t, 'with alerts on Now switched off, the warning still shows'); await ev("App.dbg().PREFS.hide = App.dbg().PREFS.hide.filter(x => x !== 'al'); App.dbg().rerender()")
-        t = await ev("document.getElementById('main').innerText"); ok('Horoscope' not in t and 'Readiness' not in t and await ev("!document.querySelector('.jump') && !document.documentElement.classList.contains('fx')"), 'the simple layout is the start')
+        t = await ev("document.getElementById('main').innerText"); ok('Horoscope' not in t and 'Readiness' not in t and await ev("!document.querySelector('.jump') && document.documentElement.classList.contains('fx') && App.dbg().PREFS.fx.str === 'subtle' && !document.querySelector('#deco svg')"), 'the simple layout is the start, with subtle moving weather and no hanging lights')
         # 1. fold a card, survive a re-render and a tab switch
         await click('#s-days h2'); ok(await ev("document.querySelector('#s-days').classList.contains('col')"), 'tap 7-day title folds it')
         ok('Today' in (await ev("(document.querySelector('#s-days .csum')||{}).innerText||''")) or 'Tonight' in (await ev("(document.querySelector('#s-days .csum')||{}).innerText||''")), 'folded 7-day shows a one-line summary: ' + await ev("(document.querySelector('#s-days .csum')||{}).innerText||''"))
@@ -104,6 +104,28 @@ async def main():
         t = await ev("document.querySelector('#main').innerText"); ok(all(x in t for x in ('Current conditions', 'Cards on Now', 'Folding sections on Now', 'Storms tab', 'Alerts tab', 'More tab')), 'What shows lists every tab')
         await click('[data-act="showall"]', 500); n1 = await ev("App.dbg().PREFS.hide.length"); await ev("App.go('more')"); await page.wait_for_timeout(500); h = 'Horoscopes' in await ev("document.querySelector('#main').innerText"); await ev("App.go('settings')"); await click('[data-act="sset"][data-t="brief"]', 500); await click('[data-act="simple"]', 500); ok(n1 == 0 and h and await ev("App.dbg().PREFS.hide.join() === 'zoo,conf'"), 'Show everything and Simple layout')
         await page.screenshot(path=f'{OUT}/settings_brief.png', full_page=True)
+        # 10. color themes: the right one for the day, readable, and never mistaken for a warning color
+        days = {'2026-12-26': 'xmas', '2026-12-27': 'winter', '2026-12-30': 'newyear', '2027-01-02': 'newyear', '2027-01-03': 'winter', '2027-02-14': 'valentine', '2027-03-17': 'stpat', '2027-03-18': 'spring', '2027-03-21': 'easter', '2027-03-28': 'easter', '2027-03-29': 'spring', '2027-05-28': 'usa', '2027-05-31': 'usa', '2027-06-01': 'summer', '2027-07-04': 'usa', '2027-07-06': 'summer', '2027-09-01': 'autumn', '2027-10-31': 'halloween', '2027-11-01': 'autumn', '2027-11-11': 'usa', '2027-11-25': 'thanks', '2027-11-27': 'autumn', '2027-12-01': 'xmas', '2028-04-16': 'easter', '2030-04-21': 'easter'}
+        got = await page.evaluate("d => Object.fromEntries(d.map(k => [k, App.dbg().thmDay(Date.parse(k + 'T12:00:00-06:00'))]))", list(days)); ok(got == days, 'every date gets its theme' + ('' if got == days else str({k: (v, got[k]) for k, v in days.items() if got[k] != v})))
+        V = await ev("(() => { const D = App.dbg(); return Object.keys(D.THM).flatMap(k => [false, true].map(l => [k, l, D.thmVars(k, l)])); })()")
+        def lum(h): r = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]; r = [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in r]; return .2126 * r[0] + .7152 * r[1] + .0722 * r[2]
+        def con(a, b): x, y = sorted((lum(a), lum(b)), reverse=True); return (x + .05) / (y + .05)
+        def lab(h):
+            r = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]; r = [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in r]; f = lambda t: t ** (1 / 3) if t > .008856 else 7.787 * t + 16 / 116
+            X, Y, Z = f((.4124 * r[0] + .3576 * r[1] + .1805 * r[2]) / .95047), f(lum(h)), f((.0193 * r[0] + .1192 * r[1] + .9505 * r[2]) / 1.08883); return 116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)
+        WARN = {False: ['#ffd23f', '#ff8a1f', '#ff5f5f', '#cf7dff'], True: ['#775800', '#a34900', '#c41f1f', '#7a2cc0']}; low = []
+        for k, light, v in V:
+            for n, fg, bgs in [('text', v['ink'], ('bg', 'p', 'bar', 'hero')), ('gray text', v['mute'], ('bg', 'p', 'bar', 'hero')), ('accent', v['cy'], ('bg', 'p', 'bar', 'hero'))] + [('warning', w, ('bg', 'p')) for w in WARN[light]]:
+                low += [(k, 'light' if light else 'dark', n, b, round(con(fg, v[b]), 1)) for b in bgs if con(fg, v[b]) < 4.5]
+            near = min(sum((a - b) ** 2 for a, b in zip(lab(v['cy']), lab(w))) ** .5 for w in WARN[light]); low += [(k, light, 'looks like a warning', round(near))] if near < 20 else []
+        ok(len(V) == 28 and not low, f'{len(V) // 2} color themes, dark and light: readable (4.5 to 1 or better) and no accent close to a warning color {low}')
+        await ev("App.go('weather'); App.go('settings')"); await click('[data-act="sset"][data-t="look"]', 500); await click('.thm[data-t="halloween"]', 400); a = await ev("[getComputedStyle(document.documentElement).getPropertyValue('--cy'), JSON.parse(localStorage.getItem('prefs')).color, getComputedStyle(document.documentElement).getPropertyValue('--l3')]")
+        await ev("App.go('weather')"); await page.wait_for_timeout(300); mo = await ev("!!document.querySelector('#s-hero .motif')"); await ev("App.go('radar')"); await page.wait_for_timeout(900); m = await ev("getComputedStyle(document.querySelector('.rwrap')).getPropertyValue('--cy')"); ok(a == ['#c4bbe6', 'halloween', '#ff4646'] and mo and m == '#5cc9ea', f'picking Halloween colors the app and leaves warnings and the map alone {a} {m}')
+        bars = [c[1] for c in calls if c[0] == 'setBars']; ok(len(bars) >= 2 and bars[-1][0] == '#16212b' and bars[-2][0] != '#16212b', f'the phone bars match the page, and the map on Radar: {bars[-2:]}')
+        # the widgets get the same colors, and the dates for the next year
+        L = json.loads([c[1][0] for c in calls if c[0] == 'setLook'][-1]); ok(L['cal'] == [[0, 'halloween']] and list(L['pal']) == ['halloween'] and L['pal']['halloween']['d'][6] == '#c4bbe6' and L['th'] == 'dark', 'a picked theme goes to the widgets')
+        t0 = time.time(); await ev("App.dbg().PREFS.color = 'auto'"); L = await ev("App.dbg().lookPal()"); on = lambda d: [k for n, k in L['cal'] if n <= int(d.replace('-', ''))][-1]
+        bad = {d: (k, on(d)) for d, k in days.items() if int(d.replace('-', '')) >= L['cal'][0][0] and on(d) != k and d < '2027-12'}; ok(not bad and len(L['cal']) > 12 and set(k for _, k in L['cal']) == set(L['pal']), f'widgets know every theme change for the next year ({len(L["cal"])}) {bad}')
         chk('no page errors', not real_errors(errs), real_errors(errs)[:6])
         await b.close(); chk.done()
 asyncio.run(main())

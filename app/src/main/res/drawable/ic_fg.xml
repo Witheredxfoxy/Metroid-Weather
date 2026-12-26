@@ -1,20 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Adaptive icon foreground: Chozo visor emblem, kept inside the 66dp safe zone. -->
+<!-- App icon, front layer: the lightning bolt, inside the 66dp safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:pathData="M54,24 L82,46 L71,80 L37,80 L26,46 Z"
-        android:strokeWidth="4"
-        android:strokeColor="#FF3FE0FF"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000" />
-    <path
-        android:fillColor="#FFFF8A1F"
-        android:pathData="M54,34 L68,50 L54,72 L40,50 Z" />
-    <path
-        android:fillColor="#FF071824"
-        android:pathData="M49,50 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0 Z" />
+    <path android:fillColor="#FF06202F" android:strokeColor="#FF06202F" android:strokeWidth="6.7" android:strokeLineJoin="round" android:pathData="M57.38,28.2 L38.48,56.76 L51.08,56.76 L46.88,80.28 L69.56,48.36 L56.12,48.36 L62,28.2 Z" />
+    <path android:pathData="M57.38,28.2 L38.48,56.76 L51.08,56.76 L46.88,80.28 L69.56,48.36 L56.12,48.36 L62,28.2 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="28" android:endX="54" android:endY="80" android:startColor="#FFFFB347" android:endColor="#FFFF7A14" />
+        </aapt:attr>
+    </path>
 </vector>

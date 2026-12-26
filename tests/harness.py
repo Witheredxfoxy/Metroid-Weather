@@ -308,7 +308,7 @@ def route40(url):
         return [200, json.dumps(d)]
     return route27(url)
 
-MOCK = MOCK.replace("window.NativeNet = {", "window.NativeNet = {\n  power(){ return JSON.stringify({save: false, level: 80, plug: true}); }, setLook(j){},", 1)
+MOCK = MOCK.replace("window.NativeNet = {", "window.NativeNet = {\n  power(){ return JSON.stringify({save: false, level: 80, plug: true}); }, setLook(j){ window.pyCall('setLook', [j]); }, setBars(...a){ window.pyCall('setBars', a); },", 1)
 
 def cached_real(url):
     f = CACHE + '/' + hashlib.md5(re.sub(r'[?&]_=\d+', '', url).encode()).hexdigest()

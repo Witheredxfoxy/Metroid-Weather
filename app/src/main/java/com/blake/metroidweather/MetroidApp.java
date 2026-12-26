@@ -25,6 +25,23 @@ public class MetroidApp extends Application {
             save(this, "crash on thread " + thread.getName(), error, true);
             if (previous != null) previous.uncaughtException(thread, error);
         });
+        nightNow = WidgetLook.night(this);
+    }
+
+    private boolean nightNow;
+
+    /** When the phone switches between its light and dark mode, widgets that follow it are redrawn. */
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration cfg) {
+        super.onConfigurationChanged(cfg);
+        boolean n = WidgetLook.night(this);
+        if (n == nightNow) return;
+        nightNow = n;
+        try {
+            if ("system".equals(WidgetFx.look(this).optString("th"))) WidgetUI.updateAll(this);
+        } catch (Exception e) {
+            record(this, "widget look", e);
+        }
     }
 
     /** Counts a normal, quiet event (like Android closing the page renderer in the background). */

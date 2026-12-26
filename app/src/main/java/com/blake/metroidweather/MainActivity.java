@@ -622,6 +622,27 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Colors the status bar and the navigation bar to match the page next to them. A light bar gets dark icons. */
+        @JavascriptInterface
+        public void setBars(final String top, final boolean lightTop, final String bottom, final boolean lightBottom) {
+            ui.post(() -> {
+                try {
+                    int a = android.graphics.Color.parseColor(top), b = android.graphics.Color.parseColor(bottom);
+                    // The frame shows only behind the two bars; the page covers the middle, where the colors meet.
+                    if (root != null) root.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{a, a, b, b}));
+                    if (getWindow() == null) return;
+                    getWindow().setStatusBarColor(a);
+                    getWindow().setNavigationBarColor(b);
+                    if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
+                        int s = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS, n = android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                        getWindow().getInsetsController().setSystemBarsAppearance((lightTop ? s : 0) | (lightBottom ? n : 0), s | n);
+                    }
+                } catch (Exception e) {
+                    MetroidApp.record(MainActivity.this, "bars", e);
+                }
+            });
+        }
+
         /** The app's look for the widgets: reactive weather theme, decorations, strength, previews, high contrast. */
         @JavascriptInterface
         public void setLook(String json) {

@@ -31,10 +31,10 @@ import java.util.Locale;
 final class WidgetUI {
     static final String REFRESH = "com.blake.metroidweather.WIDGET_REFRESH";
     static final Class<?>[] PROVIDERS = {MetroidWidget.class, MetroidWidgetLarge.class, MetroidWidgetMini.class, MetroidWidgetStrip.class};
-    private static final String[] NAMES = {"GREEN", "YELLOW", "ORANGE", "RED", "OMEGA"};
+    private static final String[] NAMES = {"Green", "Yellow", "Orange", "Red", "Omega"};
     private static final int[] PILLS = {R.drawable.pill_l0, R.drawable.pill_l1, R.drawable.pill_l2, R.drawable.pill_l3, R.drawable.pill_l4};
     private static final int[][] DAYS = {{R.id.g_d0n, R.id.g_d0i, R.id.g_d0t}, {R.id.g_d1n, R.id.g_d1i, R.id.g_d1t}, {R.id.g_d2n, R.id.g_d2i, R.id.g_d2t}, {R.id.g_d3n, R.id.g_d3i, R.id.g_d3t}, {R.id.g_d4n, R.id.g_d4i, R.id.g_d4t}};
-    static final int[] RAINC = {0x33204A5E, 0xFF2FD47A, 0xFFFFD23F, 0xFFFF8A1F, 0xFFFF3B3B};
+    static final int[] RAINC = {0, 0xFF2FD47A, 0xFFFFD23F, 0xFFFF8A1F, 0xFFFF3B3B};
 
     private WidgetUI() {
     }
@@ -136,6 +136,14 @@ final class WidgetUI {
         return day ? R.drawable.ic_w_sun : R.drawable.ic_w_moon;
     }
 
+    /** The same icon in darker shades for a light widget. */
+    static int forLight(int res) {
+        return res == R.drawable.ic_w_storm ? R.drawable.ic_wl_storm : res == R.drawable.ic_w_snow ? R.drawable.ic_wl_snow : res == R.drawable.ic_w_sleet ? R.drawable.ic_wl_sleet
+                : res == R.drawable.ic_w_rain ? R.drawable.ic_wl_rain : res == R.drawable.ic_w_fog ? R.drawable.ic_wl_fog : res == R.drawable.ic_w_pcday ? R.drawable.ic_wl_pcday
+                : res == R.drawable.ic_w_pcnight ? R.drawable.ic_wl_pcnight : res == R.drawable.ic_w_cloud ? R.drawable.ic_wl_cloud : res == R.drawable.ic_w_wind ? R.drawable.ic_wl_wind
+                : res == R.drawable.ic_w_sun ? R.drawable.ic_wl_sun : R.drawable.ic_wl_moon;
+    }
+
     static int tempColor(int f) {
         if (f <= 20) return 0xFF8FC8FF;
         if (f <= 32) return 0xFFB5DCFF;
@@ -226,7 +234,8 @@ final class WidgetUI {
         int layout = layoutFor(wDp, hDp);
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         float dp = c.getResources().getDisplayMetrics().density;
-        // The app's reactive weather theme and seasonal decorations, as still pictures (no animation on the home screen).
+        // The app's color theme, reactive weather and seasonal decorations, as still pictures (no animation on the home screen).
+        WidgetLook lk = WidgetLook.of(c, System.currentTimeMillis());
         int pad = Math.round(padFor(layout) * dp), top = pad;
         WidgetFx.Scene fx = null;
         try {
@@ -234,20 +243,18 @@ final class WidgetUI {
         } catch (Exception e) {
             MetroidApp.record(c, "widget theme", e);
         }
-        if (fx != null) {
-            try {
-                v.setImageViewBitmap(R.id.g_bg, WidgetFx.background(fx, wDp, hDp, dp));
-            } catch (Exception e) {
-                MetroidApp.record(c, "widget theme", e);
-                v.setImageViewResource(R.id.g_bg, R.drawable.widget_bg2);
-            }
-        } else {
-            v.setImageViewResource(R.id.g_bg, WidgetFx.highContrast(c) ? R.drawable.widget_bg_hc : R.drawable.widget_bg2);
+        try {
+            if (lk.hc) v.setImageViewResource(R.id.g_bg, R.drawable.widget_bg_hc);
+            else v.setImageViewBitmap(R.id.g_bg, WidgetFx.background(fx, lk, hDp >= 70 && WidgetFx.decoKind(fx) != null, wDp, hDp, dp));
+        } catch (Exception e) {
+            MetroidApp.record(c, "widget theme", e);
+            lk = new WidgetLook();
+            v.setImageViewResource(R.id.g_bg, R.drawable.widget_bg2);
         }
         String kind = hDp >= 70 ? WidgetFx.decoKind(fx) : null;
         if (kind != null) {
             try {
-                v.setImageViewBitmap(R.id.g_deco, WidgetFx.garland(kind, wDp, hDp, dp));
+                v.setImageViewBitmap(R.id.g_deco, WidgetFx.garland(kind, lk.light, wDp, hDp, dp));
                 v.setViewVisibility(R.id.g_deco, View.VISIBLE);
                 top = pad + Math.round((hDp < 90 ? 4 : 7) * dp);
             } catch (Exception e) {
@@ -259,9 +266,10 @@ final class WidgetUI {
         }
         v.setViewPadding(R.id.g_box, pad, top, pad, pad);
         String sky = d.sky.isEmpty() && d.hours.length() > 0 ? d.hours.optJSONObject(0).optString("sf") : d.sky;
-        v.setImageViewResource(R.id.g_icon, icon(sky, d.day));
+        int ic = icon(sky, d.day);
+        v.setImageViewResource(R.id.g_icon, lk.light ? forLight(ic) : ic);
         v.setTextViewText(R.id.g_temp, deg(c, d.T));
-        v.setTextColor(R.id.g_temp, d.T == Integer.MIN_VALUE ? 0xFFD8F2FB : tempColor(d.T));
+        v.setTextColor(R.id.g_temp, d.T == Integer.MIN_VALUE ? lk.ink : lk.temp(d.T));
         v.setTextViewText(R.id.g_sky, sky.isEmpty() ? "Open the app to load" : sky);
         String hl = (d.hi != Integer.MIN_VALUE ? "H " + deg(c, d.hi) : "") + (d.hi != Integer.MIN_VALUE && d.lo != Integer.MIN_VALUE ? " · " : "") + (d.lo != Integer.MIN_VALUE ? "L " + deg(c, d.lo) : "");
         v.setTextViewText(R.id.g_hl, layout == R.layout.wg_xs ? (d.hi != Integer.MIN_VALUE ? deg(c, d.hi) : "") + (d.lo != Integer.MIN_VALUE ? " / " + deg(c, d.lo) : "") : hl);
@@ -270,14 +278,19 @@ final class WidgetUI {
         if (d.wind >= 0) sub.append(sub.length() > 0 ? " · " : "").append(d.wind < 2 ? "Calm" : "Wind " + (d.wdir >= 0 ? Nowcast.cardinal(d.wdir) + " " : "") + Notifier.speed(c, d.wind));
         v.setTextViewText(R.id.g_sub, sub.length() > 0 ? sub.toString() : hl);
         if (sub.length() == 0 && (layout == R.layout.wg_medium || layout == R.layout.wg_large)) v.setViewVisibility(R.id.g_hl, View.GONE);
-        v.setTextViewText(R.id.g_loc, d.loc.toUpperCase(Locale.US));
+        v.setTextViewText(R.id.g_loc, d.loc);
         v.setTextViewText(R.id.g_upd, d.refreshing ? "Updating…" : d.upd);
         v.setTextViewText(R.id.g_rain, rainText(d, layout == R.layout.wg_xs || layout == R.layout.wg_small));
         v.setTextViewText(R.id.g_alert, d.alerts.isEmpty() ? (layout == R.layout.wg_small ? "" : "No alerts") : d.alerts);
-        v.setTextColor(R.id.g_alert, d.alerts.isEmpty() ? 0xFF86A8B8 : d.lv >= 3 ? 0xFFFF6B6B : 0xFFFFC58A);
+        v.setTextColor(R.id.g_alert, d.alerts.isEmpty() ? lk.mute : d.lv >= 3 ? lk.bad : lk.alert);
         v.setTextViewText(R.id.g_pill, NAMES[d.lv]);
         v.setInt(R.id.g_pill, "setBackgroundResource", PILLS[d.lv]);
         v.setTextColor(R.id.g_pill, d.lv >= 3 ? 0xFFFFFFFF : 0xFF04110A);
+        v.setTextColor(R.id.g_loc, lk.cy);
+        v.setTextColor(R.id.g_sky, lk.ink);
+        for (int id : new int[]{R.id.g_upd, R.id.g_sub, R.id.g_hl, R.id.g_sun}) v.setTextColor(id, lk.mute);
+        v.setTextColor(R.id.g_rain, lk.rain);
+        v.setInt(R.id.g_refresh, "setColorFilter", lk.cy);
         if (d.sun != null) {
             SimpleDateFormat f = Notifier.hm(c);
             v.setTextViewText(R.id.g_sun, (d.day ? "Sunset " + f.format(new Date(d.sun[1])) : "Sunrise " + f.format(new Date(d.sun[0]))));
@@ -294,7 +307,7 @@ final class WidgetUI {
             int hh = layout == R.layout.wg_large ? Math.min(84, hDp - 212) : Math.max(30, Math.min(72, hDp - 116));
             int n = wDp >= 300 ? 12 : wDp >= 230 ? 8 : 6;
             if (d.hours.length() >= 2 && hh >= 30) {
-                v.setImageViewBitmap(R.id.g_hours, hours(c, d, wPx, Math.round(hh * dp), n, dp));
+                v.setImageViewBitmap(R.id.g_hours, hours(c, d, lk, wPx, Math.round(hh * dp), n, dp));
                 v.setViewVisibility(R.id.g_hours, View.VISIBLE);
             } else v.setViewVisibility(R.id.g_hours, View.GONE);
             v.setOnClickPendingIntent(R.id.g_hours, Notifier.openApp(c, "euro", 21));
@@ -302,7 +315,7 @@ final class WidgetUI {
         if (layout == R.layout.wg_large) {
             JSONArray s = d.nc == null ? null : d.nc.optJSONArray("series");
             boolean fresh = s != null && System.currentTimeMillis() - d.nc.optLong("checked", 0) <= 40 * 60_000L;
-            if (fresh) v.setImageViewBitmap(R.id.g_rainbar, rainBar(d.nc, Math.max(100, Math.round((wDp - 36) * dp)), Math.round(8 * dp), dp));
+            if (fresh) v.setImageViewBitmap(R.id.g_rainbar, rainBar(d.nc, lk, Math.max(100, Math.round((wDp - 36) * dp)), Math.round(8 * dp), dp));
             v.setViewVisibility(R.id.g_rainbar, fresh ? View.VISIBLE : View.GONE);
             v.setOnClickPendingIntent(R.id.g_rainbox, Notifier.openApp(c, "radar", 22));
             int k = 0;
@@ -310,7 +323,10 @@ final class WidgetUI {
                 JSONObject x = d.days.optJSONObject(i);
                 if (x == null || "Today".equals(x.optString("n")) || "Tonight".equals(x.optString("n"))) continue;
                 v.setTextViewText(DAYS[k][0], x.optString("n"));
-                v.setImageViewResource(DAYS[k][1], icon(x.optString("sf"), true));
+                int di = icon(x.optString("sf"), true);
+                v.setImageViewResource(DAYS[k][1], lk.light ? forLight(di) : di);
+                v.setTextColor(DAYS[k][0], lk.cy);
+                v.setTextColor(DAYS[k][2], lk.ink);
                 v.setTextViewText(DAYS[k][2], (x.has("hi") ? deg(c, x.optInt("hi")) : "") + (x.has("lo") ? " " + deg(c, x.optInt("lo")) : ""));
                 k++;
             }
@@ -322,7 +338,7 @@ final class WidgetUI {
     }
 
     /** Next hours: temperature line with values, precipitation chance as blue bars, time labels. */
-    static Bitmap hours(Context c, Data d, int w, int h, int n, float dp) {
+    static Bitmap hours(Context c, Data d, WidgetLook lk, int w, int h, int n, float dp) {
         Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(bm);
         n = Math.min(n, d.hours.length());
@@ -354,16 +370,16 @@ final class WidgetUI {
             ys[i] = mx == mn ? top + ph / 2 : top + (mx - T[i]) / (float) (mx - mn) * ph;
             if (pop[i] >= 10) {
                 float bh = Math.max(2 * dp, pop[i] / 100f * barMax);
-                bar.setColor(pop[i] >= 50 ? 0x993FB6FF : 0x5C3FB6FF);
+                bar.setColor((pop[i] >= 50 ? 0x99000000 : 0x5C000000) | (lk.light ? 0x5AAAE0 : 0x3FB6FF));
                 cv.drawRoundRect(new RectF(xs[i] - col * 0.3f, bottom - bh, xs[i] + col * 0.3f, bottom), 2 * dp, 2 * dp, bar);
             }
             boolean every = col >= 30 * dp || i % 2 == 0;
-            txt.setColor(0xFF86A8B8);
+            txt.setColor(lk.mute);
             txt.setTextSize(10 * dp);
             String lab = i == 0 && Math.abs(System.currentTimeMillis() - t[i]) < 3_600_000L ? "Now" : f.format(new Date(t[i])).toLowerCase(Locale.US);
             if (every) cv.drawText(lab, xs[i], h - 2 * dp, txt);
             if (pop[i] >= 30 && tall && (every || col >= 22 * dp)) {
-                txt.setColor(0xFFE6F6FF);
+                txt.setColor(lk.ink);
                 txt.setTextSize(9 * dp);
                 cv.drawText(pop[i] + "%", xs[i], bottom - 2 * dp, txt);
             }
@@ -371,7 +387,7 @@ final class WidgetUI {
         Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeWidth(2 * dp);
-        line.setColor(0xFF3FE0FF);
+        line.setColor(lk.cy);
         Path path = new Path();
         for (int i = 0; i < n; i++) {
             if (i == 0) path.moveTo(xs[i], ys[i]);
@@ -382,9 +398,9 @@ final class WidgetUI {
         txt.setTextSize(11 * dp);
         txt.setFakeBoldText(true);
         for (int i = 0; i < n; i++) {
-            dot.setColor(tempColor(T[i]));
+            dot.setColor(lk.temp(T[i]));
             cv.drawCircle(xs[i], ys[i], 2.6f * dp, dot);
-            txt.setColor(tempColor(T[i]));
+            txt.setColor(lk.temp(T[i]));
             String s = deg(c, T[i]);
             cv.drawText(s, xs[i], Math.max(labelTop, ys[i] - 5 * dp), txt);
         }
@@ -392,7 +408,7 @@ final class WidgetUI {
     }
 
     /** The next hour of rain from radar: 13 five-minute boxes. */
-    static Bitmap rainBar(JSONObject r, int w, int h, float dp) {
+    static Bitmap rainBar(JSONObject r, WidgetLook lk, int w, int h, float dp) {
         Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(bm);
         JSONArray s = r.optJSONArray("series");
@@ -401,7 +417,7 @@ final class WidgetUI {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         for (int i = 0; i < 13; i++) {
             int k = i + age, lv = s == null || k > 12 ? -1 : s.optInt(k, 0);
-            p.setColor(lv < 0 ? 0x18204A5E : RAINC[Math.min(4, lv)]);
+            p.setColor(lv < 0 ? (lk.track & 0x00FFFFFF) | 0x60000000 : lv == 0 ? lk.track : RAINC[Math.min(4, lv)]);
             float x = i * (cw + gap);
             cv.drawRoundRect(new RectF(x, 0, x + cw, h), 2 * dp, 2 * dp, p);
         }
