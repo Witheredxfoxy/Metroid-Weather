@@ -1,11 +1,16 @@
 """Checks the storm odds, storm tracking and learning. Tracking and warnings are a replay of the real storms of December 22, 2026 at
 Yukon, OK (NOAA ProbSevere files and NWS alerts in fixtures/dec22) with the app's clock set back to that evening."""
 from harness import *
+import harness
 D22 = os.path.join(HERE, 'fixtures', 'dec22'); PSF = json.load(open(D22 + '/probsevere.json')); AL = json.load(open(D22 + '/alerts.json'))
 CLK = [0]; SPCFAIL = [set()]; N = [0, 0]
 def ok(c, what): N[0 if c else 1] += 1; print(('ok   ' if c else 'FAIL ') + what)
 def ts(k): return dt.datetime.strptime(k, '%Y%m%d_%H%M%S').replace(tzinfo=dt.timezone.utc).timestamp() * 1000
 def cst(h, m): return dt.datetime(2026, 12, 22, h, m, tzinfo=dt.timezone(dt.timedelta(hours=-6))).timestamp() * 1000
+def fetchb22(u, real=harness.fetchb):
+    if 'MergedAzShear' in u: return [200, base64.b64encode(open(D22 + '/azshear_0006.grib2.gz', 'rb').read()).decode()] if CLK[0] else [404, '']
+    return real(u)
+harness.fetchb = fetchb22
 def fetch(u):
     if CLK[0]:
         if 'PROBSEVERE/?C=M' in u: return [200, '\n'.join(f'<a href="MRMS_PROBSEVERE_{k}.json">' for k in sorted(PSF, reverse=True) if ts(k) + 9e4 <= CLK[0])]
@@ -39,6 +44,10 @@ async def main():
         ok(first is not None and 18 * 60 + 6 <= first + 12 * 60 <= 18 * 60 + 24, f'the storm reached Yukon at {first // 60}:{first % 60:02d} PM')
         lead = [(first - (int(t[0]) * 60 + int(t[2:])), r[0]['eta']) for t, r in rows if r and 5 <= first - (int(t[0]) * 60 + int(t[2:])) <= 40]
         ok(len(lead) >= 4 and sorted(abs(a - b) for a, b in lead)[len(lead) // 2] <= 10, f'arrival times ahead of it (real, app): {lead}')
+        # ---- rotation: the circle sits where the NWS put the tornado-warned storm (35.34, -97.97 in the 6:03 PM warning)
+        CLK[0] = cst(18, 8); r = await ev("async T => { window.__T = T; const D = App.dbg(), j = k => D.JOBS.find(j => j.k === k); D.ST.ps.d = await j('ps').run(); D.ST.ps.at = Date.now(); return (await j('rot').run()).c; }", CLK[0])
+        near = [c for c in r if ((c['la'] - 35.34) * 69.1) ** 2 + ((c['lo'] + 97.97) * 56.3) ** 2 <= 9]; ok(len(near) == 1 and near[0]['lv'] >= 2, f'rotation circle within 3 miles of the warned storm: {near}'); ok(len(r) <= 8, f'and not many others: {len(r)} circles within 150 miles')
+        db = await ev("['0ed314', '0a760c', 'ffe200', 'ffb100', 'ff0000'].map(h => App.dbg().dbzOf(parseInt(h.slice(4) + h.slice(2, 4) + h.slice(0, 2), 16)))"); ok(db == [25, 32, 39.5, 44.5, 50], f'radar colors turn back into the right strength: {db}')
         # ---- Tuesday's warnings as they came in
         for h, m, want, shel in ((17, 0, 'Tornado Watch', False), (17, 45, 'Severe Thunderstorm Warning', True), (18, 5, 'Tornado Warning', True), (19, 10, None, False)):
             CLK[0] = cst(h, m); await ev("async T => { window.__T = T; const D = App.dbg(), j = D.JOBS.find(j => j.k === 'alerts'); D.ST.alerts.d = await j.run(); D.ST.alerts.at = Date.now(); App.go('weather'); D.rerender(); }", CLK[0]); await page.wait_for_timeout(300)

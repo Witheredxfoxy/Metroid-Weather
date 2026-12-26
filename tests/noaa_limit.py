@@ -1,4 +1,4 @@
-"""Opens Radar > Next 48 h cold against a stand-in for NOAA's model server that blocks after 120 requests a minute, like the real one.
+"""Opens the Radar map cold and plays through every forecast hour against a stand-in for NOAA's model server that blocks after 120 requests a minute, like the real one.
 First record real answers (about 4 minutes, deliberately slow):   MODE=fill SECS=420 python tests/noaa_limit.py
 Then replay them with the limit on (they go stale after a few hours): SECS=130 python tests/noaa_limit.py
 PREBLOCK=1 starts already blocked; SLIDE=10,18 moves the slider and saves pictures; MODE=live uses the real server once."""
@@ -55,30 +55,31 @@ async def main():
         page.on('pageerror', lambda e: errs.append(f'PAGEERROR: {e}'))
         await page.route(re.compile(r'^https?://'), tiles)
         await page.expose_function('pyFetch', pf); await page.expose_function('pyFetchB', pb); await page.expose_function('pyFetchR', pr); await page.expose_function('pyCall', lambda m, a: None)
-        prefs = {'place': {'n': 'Yukon', 'st': 'OK', 'lat': LAT, 'lon': LON, 'zip': ''}, 'recent': [], 'setupDone': True, 'safe': 'Hall closet', 'hide': [], 'rmode': 'future'}
+        prefs = {'place': {'n': 'Yukon', 'st': 'OK', 'lat': LAT, 'lon': LON, 'zip': ''}, 'recent': [], 'setupDone': True, 'safe': 'Hall closet', 'hide': []}
         await page.add_init_script(MOCK + "\ntry{ localStorage.setItem('shown', JSON.stringify(['urn:test:tor'])); if(!localStorage.getItem('prefs')) localStorage.setItem('prefs', %s); }catch(e){}" % json.dumps(json.dumps(prefs)))
         global T0; T0 = time.time(); HITS.clear()
         await page.goto(APP + '#radar')
         first = None; full = None
         for i in range(SECS):
             await page.wait_for_timeout(1000)
+            if i == 10: await page.evaluate("(() => { const D = App.dbg(); D.TL.t = D.tlStops().find(s => s.k === 'f').t; D.mSync().then(() => document.getElementById('fplay').click()); })()")
             if os.environ.get('RECOVER') and i == 12:
                 BLOCK[0] = 0; await page.evaluate("(() => { const D = App.dbg(), S = D.nmS(); S.until = Date.now() - 1; for (const k of ['hrrr','nbm','rtma','refs','gml']) if (D.ST[k]) D.ST[k].tried = 1; })()"); print('pause lifted at 13s, HITS', len(HITS))
-            s = await page.evaluate("(() => { const D = App.dbg(); return { n: D.HR.frames.length, last: D.HR.frames.length ? (D.HR.frames[D.HR.frames.length-1].t - Date.now()) / 36e5 : 0, busy: ['hrrr','nbm','rtma','refs','gml'].filter(k => D.ST[k] && D.ST[k].busy), err: Object.fromEntries(['hrrr','nbm','rtma','refs','gml'].map(k => [k, D.ST[k] && D.ST[k].err])) }; })()")
+            s = await page.evaluate("(() => { const D = App.dbg(); const F = [...D.MFC.values()].filter(g => g.src === 'HRRR'); return { n: F.length, last: F.length ? (Math.max(...F.map(g => g.t)) - Date.now()) / 36e5 : 0, busy: ['hrrr','nbm','rtma','refs','gml'].filter(k => D.ST[k] && D.ST[k].busy), err: Object.fromEntries(['hrrr','nbm','rtma','refs','gml'].map(k => [k, D.ST[k] && D.ST[k].err])) }; })()")
             if s['n'] and first is None: first = i + 1
             if s['last'] > 40 and full is None: full = i + 1
             if MODE == 'fill' and not s['busy'] and i > 25: break
         by = {}; [by.__setitem__(kind(u), by.get(kind(u), 0) + 1) for _, u in HITS]
         ts = sorted(t for t, _ in HITS); peak = max((sum(1 for x in ts if t - 60 < x <= t) for t in ts), default=0)
         print(f'requests to NOMADS: {len(HITS)} {by}; most in any 60 s: {peak}; blocked: {BLOCK[0] > 0 and not PREBLOCK}; real fetches {REALN[0]}')
-        print(f'48h radar: first frame at {first}s, full 48 h at {full}s, frames now {s["n"]}, reaches +{s["last"]:.0f} h; busy {s["busy"]}')
+        print(f'forecast hours on the map: first at {first}s, full 48 h at {full}s, frames now {s["n"]}, reaches +{s["last"]:.0f} h; busy {s["busy"]}')
         print('errors:', json.dumps(s['err']))
-        t = await page.evaluate("(document.querySelector('#s-radar') || document.querySelector('#main')).innerText"); print('screen:', re.sub(r'\s+', ' ', t)[:420])
+        t = await page.evaluate("document.querySelector('#main').innerText"); print('screen:', re.sub(r'\s+', ' ', t)[:420])
         await page.screenshot(path=f'{OUT}/lim_{os.environ.get("TAG", "x")}.png')
         if os.environ.get('SLIDE'):
             for v in os.environ['SLIDE'].split(','):
                 await page.evaluate(f"(() => {{ const e = document.getElementById('fslide'); e.value = {v}; e.dispatchEvent(new Event('input', {{bubbles: true}})); }})()"); await page.wait_for_timeout(900)
-                print('slider', v, await page.evaluate("[document.getElementById('flbl').textContent, document.getElementById('fslide').max, (() => { const c = document.querySelector('canvas.fsim'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; })()]"))
+                print('slider', v, await page.evaluate("[document.getElementById('flbl').textContent, document.getElementById('fsub').textContent, document.getElementById('fslide').max]"))
                 await page.screenshot(path=f'{OUT}/lim_s{v}.png')
         if MODE == 'live': print('MB by feed', {k: round(v/1e6, 2) for k, v in SZ.items()}, 'bad', BAD[:6])
         print('page errors:', errs[:5]); await b.close()

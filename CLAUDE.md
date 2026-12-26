@@ -45,7 +45,7 @@ Release finished versions only.
 
 | Path | What it is |
 |---|---|
-| `app/src/main/assets/app.js` | The app itself, shared by phone and Windows: data jobs (`JOBS`), cards (`card(...)`), settings (`SETS`), the forecast engine (`predict`, `outlook5`, `mdAll`), learning (`lrn*`, `calTab`), the GRIB2 reader (`grib2`) |
+| `app/src/main/assets/app.js` | The app itself, shared by phone and Windows: data jobs (`JOBS`), cards (`card(...)`), settings (`SETS`), the map (`MF` layers, `mGrid`, `mPaint`, `tlStops`, `rotFind`), the forecast engine (`predict`, `outlook5`, `mdAll`), learning (`lrn*`, `calTab`), the GRIB2 reader (`grib2`) |
 | `app/src/main/assets/index.html`, `sky.js` | Page and styles; sun and moon tables |
 | `app/src/main/java/...` | Android side: background alerts, alarm, widgets, notifications, web requests |
 | `desktop/src-tauri/` | Windows side (Tauri): `src/main.rs` for tray, alerts and web requests; `shim.js` stands in for the Android side |

@@ -33,10 +33,16 @@ async def main():
         await click('.hbar .shb'); sh = [c for c in calls if c[0] == 'share']; ok('Yukon' in sh[-1][1][1], 'share now: ' + sh[-1][1][1][:200])
         # 4. countdown chip jumps to the lightning card inside its group
         await click('.cdc .chip[data-id="s-light"]', 1200); ok(await ev("(() => { const r = document.querySelector('#s-light').getBoundingClientRect(); return r.top < 300 && r.top > -50; })()"), 'lightning chip scrolls to the lightning card')
-        # 5. radar future mode
-        await ev("App.go('radar')"); await page.wait_for_timeout(600); await click('[data-act="rmode"][data-t="future"]', 2500)
-        ok(await ev("!!document.querySelector('#fmapslot .leaflet-container')"), 'Radar: Next 48 h shows the future radar map')
-        await click('[data-act="rmode"][data-t="map"]', 1500); ok(await ev("!!document.querySelector('#mapslot .leaflet-container')"), 'Radar: Live map back')
+        # 5. the map: layer list, time strip, full screen, NWS loop
+        await ev("App.go('radar')"); await page.wait_for_timeout(2500); ok(await ev("!!document.querySelector('#mapslot .leaflet-container') && document.getElementById('mfn').textContent === 'Radar'"), 'Radar opens on the map')
+        r = await ev("(() => { const m = document.getElementById('mapslot').getBoundingClientRect(), n = document.querySelector('nav.cmd').getBoundingClientRect(); return [m.height, n.top - m.bottom, innerHeight]; })()"); ok(r[0] > r[2] * .6 and 0 <= r[1] < 60, f'the map fills the screen above the buttons: {r}')
+        await click('.rpill', 500); n = await ev("document.querySelectorAll('.rlist button').length"); ok(n == 13, f'layer list: {n} layers')
+        await click('.rlist [data-t="tmp"]', 1500); ok(await ev("document.getElementById('mfn').textContent === 'Temperature' && document.getElementById('mpanel').hidden"), 'picking a layer switches the map and closes the list')
+        await click('.rpill', 400); await click('.rlist [data-t="radar"]', 800); await click('.rdays button:nth-child(2)', 900); ok(await ev("App.dbg().TL.t > Date.now() && document.querySelector('.rwrap').classList.contains('fut')"), 'tapping a day jumps the time strip ahead')
+        await ev("App.dbg().TL.t = 0; App.dbg().mSync()"); await page.wait_for_timeout(500); ok(await ev("document.getElementById('flbl').textContent === 'Now' && Math.round(document.getElementById('mhrs').scrollLeft / 64) === App.dbg().tlStops().findIndex(s => s.k === 'n')"), 'the strip goes back to Now')
+        await click('[data-act="mfull"]', 500); ok(await ev("document.querySelector('.rwrap').getBoundingClientRect().height >= innerHeight - 1"), 'full screen covers the page'); await click('[data-act="mfull"]', 400)
+        await ev("document.querySelector('[data-act=\"rmode\"][data-t=\"loop\"]').click()"); await page.wait_for_timeout(500); ok(await ev("!!document.querySelector('#radslot') && !document.querySelector('#mapslot')"), 'NWS loop still there')
+        await ev("document.querySelector('[data-act=\"rmode\"][data-t=\"map\"]').click()"); await page.wait_for_timeout(800); ok(await ev("!!document.querySelector('#mapslot .leaflet-container')"), 'and back to the map')
         # 6. meso alias opens More at the discussions
         await ev("App.go('meso')"); await page.wait_for_timeout(1200)
         ok(await ev("location.hash === '#more' && document.querySelector('#g-disc').open"), 'old Stations link opens More with discussions open')

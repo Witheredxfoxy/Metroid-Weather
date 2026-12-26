@@ -8,7 +8,7 @@ Five tabs refresh on their own while the app is open:
 | Tab | What it shows | Refresh |
 |---|---|---|
 | **Now** | Current conditions and a one-sentence summary on top, what changed since you last looked, countdown chips (lightning, freeze, aurora), the SPC heads-up, one line per warning, the next hour of rain, the 10-hazard threat grid, a 72-hour chart, the 7-day forecast, Plan your day, sun and moon, then folding groups for severe and flood, winter and freeze, fire, air and pollen | 1–60 min per source |
-| **Radar** | One map with three modes: Live (NOAA radar mosaic, warnings, storm motion, reports, optional layers and a last-hour replay), Next 48 h (future radar from the HRRR model with possible rotating-storm tracks) and the NWS radar Loop. Below it: one line per warning, ProbSevere odds for live storms, and storm reports | 2 min |
+| **Radar** | One screen-filling map. A layer list (radar, temperature, feels like, rain total, clouds, satellite, wind, gusts, storm fuel, humidity, air pressure, snow depth, smoke), a day and hour strip from the past hour of radar to 48 hours ahead, circles on rotating storms, storm paths with NOAA's odds in words, NWS warnings, reports, lightning, and moving wind lines. The NWS radar loop is one tap away under the map. |
 | **Storms** | The storm forecast for the next 48 hours, storm types today to day 8, one track record, and the ECMWF 15-day chart | 2–15 min |
 | **Alerts** | Every active NWS alert for your location with full details, warnings nearby, places you watch, and alert settings at a glance | 60 s |
 | **More** | Nearby stations and the Mesonet link, forecast discussions (SPC mesoscale, NWS, WPC, CPC), storm history, your weather journal, climate, space and sky, horoscopes, sources | as each opens |
