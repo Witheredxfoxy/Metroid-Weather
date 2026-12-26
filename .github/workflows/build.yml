@@ -98,9 +98,9 @@ jobs:
           path: MetroidWeather-Windows-Setup.exe
 
   publish:
-    needs: [android, windows]
-    # The phone app still publishes if the Windows build fails.
-    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.android.result == 'success'
+    needs: [checks, tests, android, windows]
+    # Nothing publishes unless every test passed. The phone app still publishes if only the Windows build fails.
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.android.result == 'success' && needs.tests.result == 'success' && needs.checks.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
