@@ -191,6 +191,9 @@ async function jSPC() {
   const ks = ['day1otlk_cat','day1otlk_torn','day1otlk_wind','day1otlk_hail','day2otlk_cat','day2otlk_torn','day2otlk_wind','day2otlk_hail','day3otlk_cat','day3otlk_prob'];
   const r = await Promise.all(ks.map(k => getJ(SPC + 'outlook/' + k + '.lyr.geojson', null)));
   if (!r[0] && !r[4]) throw new Error('SPC unreachable');
+  /* One missing file would read as "0% risk": try it again, and keep the last full set if it still fails */
+  for (let i = 0; i < ks.length; i++) if (!r[i]) r[i] = await getJ(SPC + 'outlook/' + ks[i] + '.lyr.geojson', null);
+  if (r.some(x => !x)) throw new Error('part of the SPC outlook did not load');
   const day = (c, t, w, h) => Object.assign({ cat: catAt(c), torn: t && probAt(t), wind: w && probAt(w), hail: h && probAt(h) }, spcMeta(c));
   return [day(r[0], r[1], r[2], r[3]), day(r[4], r[5], r[6], r[7]), Object.assign({ cat: catAt(r[8]), any: r[9] && probAt(r[9]) }, spcMeta(r[8]))];
 }
@@ -2971,45 +2974,93 @@ async function jGML() {
 const gmlFor = k => { const g = ST.gml.d; return g && g.loc === locKey() ? g.d[k] || null : null; };
 
 /* ---------- ProbSevere v3: NOAA's machine-learning odds for each live storm, next 60 minutes ---------- */
-const PS = { file: '', hist: {} };
+const PS = { file: '', hist: {}, loc: '', old: '' };
+const psTime = v => Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12), +v.slice(12, 14));
+/* 5.0.2: where each storm was over the last 25 minutes, in miles east and north of you, with NOAA's motion for it */
+function psNote(j, t, L) {
+  const cl = Math.cos(L.lat * Math.PI / 180);
+  for (const f of j.features || []) {
+    const p = f.properties || {}, c = psCenter(f.geometry); if (!c) continue;
+    const de = (c[0] - L.lon) * cl * 69.1, dn = (c[1] - L.lat) * 69.1, id = String(p.ID); if (Math.hypot(de, dn) > 200) continue;
+    const h = PS.hist[id] || (PS.hist[id] = []); if (h.some(x => x.t === t)) continue;
+    h.push({ t, de, dn, ve: +p.MOTION_EAST || 0, vn: -(+p.MOTION_SOUTH || 0) }); h.sort((a, b) => b.t - a.t);
+  }
+}
+/* A storm's motion: NOAA's own motion averaged with how far the storm really moved over the last 8 to 20 minutes. Checked on
+   four Oklahoma outbreaks, that lands about a quarter closer an hour out. A big disagreement means storms merged or split. */
+function psMotion(h) {
+  const l = h.slice(0, 4), ve = l.reduce((s, x) => s + x.ve, 0) / l.length, vn = l.reduce((s, x) => s + x.vn, 0) / l.length;
+  const old = h.filter(x => h[0].t - x.t >= 8 * 6e4 && h[0].t - x.t <= 20 * 6e4).pop(); if (!old) return [ve, vn];
+  const k = 1609.34 / ((h[0].t - old.t) / 1000), me = (h[0].de - old.de) * k, mn = (h[0].dn - old.dn) * k;
+  return Math.hypot(me - ve, mn - vn) > 0.6 * Math.max(8, Math.hypot(ve, vn)) ? [ve, vn] : [(me + ve) / 2, (mn + vn) / 2];
+}
 async function jPS() {
   const L = LX(); if (!L) throw new Error('no location yet');
-  const m = /MRMS_PROBSEVERE_(\d{8})_(\d{6})\.json/.exec(await get(PSDIR + '?C=M;O=D'));
+  const ls = [...(await get(PSDIR + '?C=M;O=D')).matchAll(/MRMS_PROBSEVERE_(\d{8})_(\d{6})\.json/g)], m = ls[0];
   if (!m) throw new Error('no ProbSevere file listed');
   if (m[0] === PS.file && ST.ps.d && ST.ps.d.loc === locKey()) return ST.ps.d;
-  const j = await getJ(PSDIR + m[0]), cl = Math.cos(L.lat * Math.PI / 180), out = [], seen = {};
+  if (PS.loc !== locKey()) { PS.loc = locKey(); PS.hist = {}; PS.old = ''; }
+  const j = await getJ(PSDIR + m[0]), cl = Math.cos(L.lat * Math.PI / 180), out = [], seen = {}, valid = psTime(m[1] + m[2]);
+  psNote(j, valid, L);
+  /* Just opened with storms around: one earlier file shows how far they have really moved */
+  const near = Object.values(PS.hist).some(h => Math.hypot(h[0].de, h[0].dn) <= 120), span = Math.max(0, ...Object.values(PS.hist).map(h => h[0].t - h[h.length - 1].t));
+  if (near && span < 8 * 6e4 && PS.old !== m[1] + m[2].slice(0, 3)) {
+    PS.old = m[1] + m[2].slice(0, 3);
+    const o = ls.find(x => { const a = valid - psTime(x[1] + x[2]); return a >= 11 * 6e4 && a <= 19 * 6e4; });
+    if (o) try { psNote(await getJ(PSDIR + o[0]), psTime(o[1] + o[2]), L); } catch (e) {}
+  }
   for (const f of j.features || []) {
     const p = f.properties || {}, c = psCenter(f.geometry), la = c ? c[1] : +p.MLAT, lo = c ? c[0] : +p.MLON; if (!isFinite(la) || !isFinite(lo)) continue;
     const de = (lo - L.lon) * cl * 69.1, dn = (la - L.lat) * 69.1, d = Math.hypot(de, dn); if (d > 160) continue;
-    const id = String(p.ID), h = (PS.hist[id] = [[+p.MOTION_EAST || 0, -(+p.MOTION_SOUTH || 0)], ...(PS.hist[id] || [])].slice(0, 4)); seen[id] = 1;
-    const ve = h.reduce((s, x) => s + x[0], 0) / h.length, vn = h.reduce((s, x) => s + x[1], 0) / h.length;
-    out.push({ id, la, lo, d, de, dn, ve, vn, ps: +p.ProbSevere || 0, ph: +p.ProbHail || 0, pw: +p.ProbWind || 0, pt: +p.ProbTor || 0, mesh: +p.MESH || 0, ref: +p.COMPREF || 0, cape: +p.MLCAPE || 0, shear: +p.EBSHEAR || 0, srh: +p.SRH01KM || 0, geom: f.geometry });
+    const id = String(p.ID), h = PS.hist[id] = (PS.hist[id] || [{ t: valid, de, dn, ve: +p.MOTION_EAST || 0, vn: -(+p.MOTION_SOUTH || 0) }]).filter(x => valid - x.t <= 25 * 6e4); seen[id] = 1;
+    const [ve, vn] = psMotion(h), poly = psRing(f.geometry).map(q => [(q[0] - L.lon) * cl * 69.1, (q[1] - L.lat) * 69.1]);
+    out.push({ id, la, lo, d, de, dn, ve, vn, poly, valid, ps: +p.ProbSevere || 0, ph: +p.ProbHail || 0, pw: +p.ProbWind || 0, pt: +p.ProbTor || 0, mesh: +p.MESH || 0, ref: +p.COMPREF || 0, cape: +p.MLCAPE || 0, shear: +p.EBSHEAR || 0, srh: +p.SRH01KM || 0, geom: f.geometry });
   }
   for (const k in PS.hist) if (!seen[k]) delete PS.hist[k];
   PS.file = m[0];
-  const v = m[1] + m[2];
-  return { loc: locKey(), valid: Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12), +v.slice(12, 14)), storms: out };
+  return { loc: locKey(), valid, storms: out };
 }
 /* Storm center from its outline: the live files round MLON to whole degrees, so average the ring's corners instead. */
-function psCenter(g) {
-  let r = g && g.coordinates; if (!r) return null;
+function psRing(g) {
+  let r = (g && g.coordinates) || [];
   while (Array.isArray(r[0]) && Array.isArray(r[0][0])) r = r[0];
-  let x = 0, y = 0, n = 0;
   if (r.length > 1 && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1]) r = r.slice(0, -1);
+  return r;
+}
+function psCenter(g) {
+  const r = psRing(g); let x = 0, y = 0, n = 0;
   for (const q of r) if (isFinite(q[0]) && isFinite(q[1])) { x += +q[0]; y += +q[1]; n++; }
   return n ? [x / n, y / n] : null;
 }
-/* Where a storm goes in the next hour relative to you (storm motion in m/s; distances in miles). */
-function psPath(s) {
-  const mpm = 2.23694 / 60, ve = s.ve * mpm, vn = s.vn * mpm, vv = ve * ve + vn * vn, rx = -s.de, ry = -s.dn;
-  const tmin = vv > 1e-6 ? Math.max(0, Math.min(60, (rx * ve + ry * vn) / vv)) : 0;
-  return { mph: Math.sqrt(vv) * 60, dir: (Math.atan2(ve, vn) * 180 / Math.PI + 360) % 360, tmin, dmin: Math.hypot(rx - ve * tmin, ry - vn * tmin) };
+/* Distance in miles from you to a storm's outline moved by (x, y); 0 when you are inside it */
+function psEdge(P, x, y) {
+  let best = Infinity, ins = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const ax = P[j][0] + x, ay = P[j][1] + y, bx = P[i][0] + x, by = P[i][1] + y, dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
+    const t = l > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l)) : 0; best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+    if ((ay > 0) !== (by > 0) && -ay * dx / dy + ax > 0) ins = !ins;
+  }
+  return ins ? 0 : best;
 }
+/* Where a storm goes in the next hour relative to you (storm motion in m/s; distances in miles; times from now, not from when
+   the radar saw it). `eta` is when its front edge reaches you, with room for error that grows with the distance it still has to
+   travel. The storm's middle, used before 5.0.2, gave times about 13 minutes too late. */
+function psPath(s) {
+  const mpm = 2.23694 / 60, ve = s.ve * mpm, vn = s.vn * mpm, vv = ve * ve + vn * vn, sp1 = Math.sqrt(vv), age = Math.max(0, Math.min(20, (Date.now() - (s.valid || Date.now())) / 6e4));
+  const de = s.de + ve * age, dn = s.dn + vn * age, tmin = vv > 1e-6 ? Math.max(0, Math.min(60, -(de * ve + dn * vn) / vv)) : 0;
+  const P = s.poly && s.poly.length >= 3 ? s.poly : [[s.de - 2, s.dn - 2], [s.de + 2, s.dn - 2], [s.de + 2, s.dn + 2], [s.de - 2, s.dn + 2]];
+  let eta = null; for (let t = 0; t <= 60; t++) if (psEdge(P, ve * (age + t), vn * (age + t)) <= 3 + 0.14 * sp1 * (age + t)) { eta = t; break; }
+  return { mph: sp1 * 60, dir: (Math.atan2(ve, vn) * 180 / Math.PI + 360) % 360, tmin, dmin: Math.hypot(de + ve * tmin, dn + vn * tmin), eta, edge: psEdge(P, ve * age, vn * age), over: psEdge(P, ve * age, vn * age) <= 3, d: Math.hypot(de, dn), de, dn, age };
+}
+/* The spread that held 80% of real arrivals in the same check */
+const ETALO = [[0, 0], [5, 3], [15, 6], [25, 10], [37, 18], [53, 26]], ETAHI = [[0, 5], [15, 8], [25, 10], [40, 10], [60, 6]];
+const psEta = e => { if (e <= 5) return 'any minute now'; const a = Math.max(0, Math.round(e - lerpT(ETALO, e))), b = Math.round(e + lerpT(ETAHI, e)); return `in about ${e} min (${a} to ${b})`; };
+const psOld = () => ST.ps.d ? Math.round((Date.now() - ST.ps.d.valid) / 6e4) : 0;
 const psStorms = () => ((ST.ps.d && ST.ps.d.loc === locKey() && ST.ps.d.storms) || []).map(s => Object.assign({ path: psPath(s) }, s));
 function psNow() {
   const r = { p: 0, t: 0, h: 0, w: 0, s: null };
   if (!ST.ps.d || Date.now() - ST.ps.d.valid > 20 * 6e4) return r;
-  for (const s of psStorms()) if (s.d <= 80 && (s.d <= 6 || s.path.dmin <= 10)) { if (s.ps / 100 > r.p) { r.p = s.ps / 100; r.s = s; } r.t = Math.max(r.t, s.pt / 100); r.h = Math.max(r.h, s.ph / 100); r.w = Math.max(r.w, s.pw / 100); }
+  for (const s of psStorms()) if (s.path.eta != null) { if (s.ps / 100 > r.p) { r.p = s.ps / 100; r.s = s; } r.t = Math.max(r.t, s.pt / 100); r.h = Math.max(r.h, s.ph / 100); r.w = Math.max(r.w, s.pw / 100); }
   return r;
 }
 
@@ -3055,6 +3106,9 @@ function plevel(Pt, Sv, tor, sig) {
   if (Pt >= 0.15 || Sv >= 0.02) return 1;
   return 0;
 }
+/* 5.0.2: the wording level. The model and SPC numbers keep their old cutoffs, so nothing is ever rated lower than before; the
+   odds corrected by local history run higher (they match what really happened), so they have cutoffs of their own. */
+const lvAll = (Pt, raw, cal, tor, sig) => Math.max(plevel(Pt, raw, tor, sig), cal >= 0.62 ? 4 : cal >= 0.28 ? 3 : cal >= 0.1 ? 2 : cal >= 0.02 ? 1 : 0);
 const dayKey = t => { const s = fY.format(new Date(t)); return `${s.slice(6, 10)}-${s.slice(0, 2)}-${s.slice(3, 5)}`; };
 function dayStart(k) { let t = Date.parse(k + 'T00:00:00Z') - 15 * 36e5; for (let i = 0; i < 40 && dayKey(t) < k; i++) t += 36e5; return t; }
 let PMEMO = { k: '', v: null };
@@ -3069,30 +3123,34 @@ function predict() {
   }
   const dmax = {}; hrs.forEach(h => { const d = h.s ? h.s.day : 0; dmax[d] = Math.max(dmax[d] || 0, h.T || 0); });
   hrs.forEach((h, i) => {
-    const mt = dmax[h.s ? h.s.day : 0] || 0, shape = mt > 0 ? Math.max(0.3, Math.min(1, (h.T || 0) / mt)) : 0.5;
+    const mt = dmax[h.s ? h.s.day : 0] || 0, shape = mt > 0 ? Math.max(0.3, Math.min(1, (h.T || 0) / mt)) : h.T == null ? 1 : 0.5;
     const cHr = h.fr ? lerpT(REFP, h.fr.s.r10) : 0, cHu = h.fr ? lerpT(UHP, h.fr.s.u25) : 0, cG = Math.max(h.g50 / 100 * 0.4, h.g60 / 100 * 0.8), live = i === 0 ? pn : { p: 0, t: 0, h: 0, w: 0 };
     const S = h.s ? h.s.any / 100 * shape : 0, bin = h.s ? catBin(CATS.indexOf(h.s.cat)) : null, wS = bin != null && bin >= 1 && W.Sc && W.Sc[bin] != null ? W.Sc[bin] : W.S;
     /* Storm ingredients only matter where the model actually makes storms */
     const ev = h.fr ? envAt(h.fr.t) : null, storm = h.fr ? Math.max(cHr, lerpT(REFP, h.fr.s.r25) * 0.6) : 0, cE = ev ? storm * lerpT(SCPP, ev.scp) : 0, cEt = ev ? storm * lerpT(STPP, ev.stp) : 0;
     const cl = W.CL && bin != null && h.s.day <= 3 ? W.CL.ts[bin] : null, cT = cl && cl.n >= 5 ? cl.p * shape : 0;
+    /* 5.0.2: SPC's severe odds, never below SPC's own number, and at least how often this risk level brought severe storms here.
+       Graded over 2020 to 2026, "30%" days without the history part really happened about 45% of the time. */
+    const cv = W.CL && bin != null && bin >= 0 && h.s.day <= 3 ? W.CL.sev[bin] : null, cS = Math.max(S, Math.min(1, S * wS), cv && cv.n >= 5 ? cv.p * shape : 0);
     /* 5.0: HRRR lightning and hail size, the NOAA blend's thunder chance and the REFS ensemble (lightning, rotating storms) */
     const cLt = h.fr && h.fr.s.lt10 != null ? lerpT(LTP, h.fr.s.lt10) : 0, cHl = h.fr && h.fr.s.hl25 != null ? lerpT(HLP, h.fr.s.hl25) : 0, cNb = h.nb != null ? h.nb / 100 : 0;
     const cRt = h.rf ? (h.rf.lt || 0) / 100 : 0, cRf = h.rf ? Math.max((h.rf.u25 || 0) / 200, (h.rf.u75 || 0) / 100) : 0;
     h.comp = { S, Hu: cHu, G: cG, P: live.p, E: cE, Lt: cLt, Hl: cHl, Nb: cNb, Rt: cRt, Rf: cRf };
     h.cHr = cHr; h.env = ev;
     h.Pt = smax([Math.min(1, (h.T || 0) / 100 * W.T), Math.min(1, cHr * W.Hr), live.p, cT, Math.min(1, cLt * W.Lt), Math.min(1, cNb * W.Nb), Math.min(1, cRt * W.Rt)]);
-    h.Sv = smax([Math.min(1, S * wS), Math.min(1, cHu * W.Hu), Math.min(1, cG * W.G), Math.min(1, cE * W.E), live.p, Math.min(1, cHl * W.Hl), Math.min(1, cRf * W.Rf)]);
+    const oth = [Math.min(1, cHu * W.Hu), Math.min(1, cG * W.G), Math.min(1, cE * W.E), live.p, Math.min(1, cHl * W.Hl), Math.min(1, cRf * W.Rf)];
+    h.Sv = smax([cS, ...oth]); h.SvR = smax([Math.max(S, Math.min(1, S * wS)), ...oth]);
     h.tor = Math.max(h.s ? h.s.t / 100 * shape : 0, cHu * 0.4, cEt * W.E, live.t, h.rf ? (h.rf.u75 || 0) / 100 * 0.3 : 0);
     h.hail = Math.max(h.s ? h.s.h / 100 * shape : 0, live.h, cHl);
     h.wind = Math.max(h.s ? h.s.w / 100 * shape : 0, cG, live.w);
-    h.lv = plevel(h.Pt, h.Sv, Math.max(h.s ? h.s.t / 100 * shape : 0, cHu * 0.4, cEt * W.E * 0.8, live.t * 0.5), h.s && h.s.sig && shape >= 0.6);
+    h.lv = lvAll(h.Pt, h.SvR, h.Sv, Math.max(h.s ? h.s.t / 100 * shape : 0, cHu * 0.4, cEt * W.E * 0.8, live.t * 0.5), h.s && h.s.sig && shape >= 0.6);
   });
   /* The peak and its window */
   let pk = 0; hrs.forEach((h, i) => { if (h.lv > hrs[pk].lv) pk = i; });
   const top = hrs[pk].lv; let a = pk, b = pk;
   if (top > 0) { while (a > 0 && hrs[a - 1].lv >= top) a--; while (b < 47 && (hrs[b + 1].lv >= top || (b < 46 && hrs[b + 2].lv >= top))) b++; }
   /* Timing learned here: shift the window when storms have kept arriving earlier or later than forecast */
-  const v = { hrs, pk, a, b, top, W, pn, sh: W.tn >= 3 && Math.abs(W.toff) >= 1 ? W.toff * 36e5 : 0 };
+  const v = { hrs, pk, a, b, top, W, pn, sh: W.tn >= 5 && Math.abs(W.toff) >= 1 ? W.toff * 36e5 : 0 };
   v.why = prWhy(v);
   PMEMO = { k, v };
   try { lrnCapture(v); } catch (e) {}
@@ -3102,6 +3160,8 @@ const pct = x => Math.round(x * 100) + '%';
 /* 4.8: thunder and severe odds within 25 miles for each of the next 5 days: the 48-hour blend for today and tomorrow,
    then SPC's day 3-8 outlooks and the NWS thunder chance, tuned by what each SPC risk level brought here at this time of year. */
 let O5M = { k: '', v: null };
+/* SPC's highest severe odds for this spot on a day. Learning never takes the app's odds below them. */
+const spcAny = k => { const a = dayStart(k), now = Date.now(); let m = 0; for (let h = 0; h < 24; h += 3) { const t = a + h * 36e5; if (t < now - 3 * 36e5) continue; const s = spcFor(t); if (s) m = Math.max(m, s.any / 100); } return m; };
 function outlook5() {
   const P = predict(), k0 = PMEMO.k + '|' + ST.grid.at + '|' + ST.gml.at; if (O5M.k === k0) return O5M.v;
   const W = P.W, g = ST.grid.d || {}, now = Date.now(), a0 = dayStart(dayKey(now)), out = [], cl = W.CL || CLDEF;
@@ -3109,15 +3169,15 @@ function outlook5() {
     const k = dayKey(a0 + i * 864e5 + 12 * 36e5), a = dayStart(k), b = dayStart(dayKey(a + 36 * 36e5));
     const hh = P.hrs.filter(h => h.t >= Math.max(a, now - 36e5) && h.t < b);
     const gm = i >= 1 ? gmlFor(k) : null, gS = gm && gm.sev != null ? Math.min(1, gm.sev / 100 * W.Gm) : 0;
-    if (hh.length >= 6 && (i < 2 || hh.length >= 18)) { const Sv = smax([Math.max(...hh.map(h => h.Sv)), gS]); out.push({ k, i, lv: Math.max(Math.max(...hh.map(h => h.lv)), plevel(0, Sv, 0, false)), Pt: Math.max(...hh.map(h => h.Pt)), Sv, gm, src: '48-hour blend' }); continue; }
+    if (hh.length >= 6 && (i < 2 || hh.length >= 18)) { const Sv = smax([Math.max(...hh.map(h => h.Sv)), gS]); out.push({ k, i, lv: Math.max(Math.max(...hh.map(h => h.lv)), lvAll(0, smax([Math.max(...hh.map(h => h.SvR)), gS]), Sv, 0, false)), Pt: Math.max(...hh.map(h => h.Pt)), Sv, gm, src: '48-hour blend' }); continue; }
     let s = null; for (const t of [15, 18, 21, 24]) { const x = spcFor(a + t * 36e5); if (x && (!s || x.any > s.any || (x.cat && !s.cat))) s = x; }
     const bin = s && s.cat ? catBin(CATS.indexOf(s.cat)) : s && s.any >= 30 ? 3 : s && s.any >= 15 ? 2 : -1;
     const T = g.thunder ? maxWin(g.thunder, a, b) / 100 : 0, wS = bin >= 1 && W.Sc && W.Sc[bin] != null ? W.Sc[bin] : W.S;
-    const Pt = smax([Math.min(1, T * W.T), cl.ts[bin].p]), Sv = smax([s ? Math.min(1, s.any / 100 * wS) : 0, cl.sev[bin].p, gS]);
-    out.push({ k, i, lv: plevel(Pt, Sv, Math.max(s && s.t ? s.t / 100 : 0, gm && gm.tor ? gm.tor / 100 : 0), false), Pt, Sv, bin, gm, src: s ? `SPC day ${s.day}` + (gm ? ' and SPC machine learning' : '') : gm ? 'SPC machine learning and history' : 'NWS and history' });
+    const Pt = smax([Math.min(1, T * W.T), cl.ts[bin].p]), Sv = smax([Math.max(s ? Math.min(1, s.any / 100 * Math.max(1, wS)) : 0, cl.sev[bin].p), gS]);
+    out.push({ k, i, lv: lvAll(Pt, smax([s ? Math.min(1, s.any / 100 * Math.max(1, wS)) : 0, gS]), Sv, Math.max(s && s.t ? s.t / 100 : 0, gm && gm.tor ? gm.tor / 100 : 0), false), Pt, Sv, bin, gm, src: s ? `SPC day ${s.day}` + (gm ? ' and SPC machine learning' : '') : gm ? 'SPC machine learning and history' : 'NWS and history' });
   }
   /* 5.0: keep the raw odds for learning, then correct them by what similar odds brought here at the same lead time */
-  for (const o of out) { o.Pt0 = o.Pt; o.Sv0 = o.Sv; o.Pt = calApply(o.Pt, 'ts', o.i, W); o.Sv = calApply(o.Sv, 'sev', o.i, W); }
+  for (const o of out) { o.Pt0 = o.Pt; o.Sv0 = o.Sv; o.Pt = calApply(o.Pt, 'ts', o.i, W); o.Sv = Math.max(calApply(o.Sv, 'sev', o.i, W), Math.min(o.Sv, spcAny(o.k))); }
   try { lrnLead(out); } catch (e) {}
   O5M = { k: k0, v: out };
   return out;
@@ -3154,7 +3214,7 @@ function prWhy(P) {
   if (s && s.day <= 3 && P.W.CL) { const b = catBin(CATS.indexOf(s.cat)), c = P.W.CL.ts[b]; if (c.n >= 8) W.push(`This time of year here: thunder on ${pct(c.p)} of ${b < 0 ? 'no-risk' : TRKN[b] ? TRKN[b].toLowerCase() : CATN[s.cat]} days (${c.n} days of history)`); }
   if (P.sh) W.push(`Timing learned here: storms have arrived about ${Math.abs(P.W.toff)} h ${P.W.toff > 0 ? 'later' : 'earlier'} than forecast (${P.W.tn} days), so the window is shifted`);
   const g = Math.max(0, ...h.map(x => x.g50)); if (g >= 20) W.push(`NWS: ${Math.round(g)}% chance of gusts over 50 mph`);
-  const pn = P.pn; if (P.a === 0 && pn.s && pn.p >= 0.1) { const sp0 = pn.s.path; W.push(`NOAA AI (ProbSevere): storm ${Math.round(pn.s.d)} mi ${cardinal(brg(pn.s))} has ${pn.s.pt}% tornado, ${pn.s.ph}% hail, ${pn.s.pw}% wind odds in the next hour${sp0.dmin <= 10 && pn.s.d > 6 ? `, headed your way (about ${Math.round(sp0.tmin)} min)` : ''}`); }
+  const pn = P.pn; if (P.a === 0 && pn.s && pn.p >= 0.1) { const sp0 = pn.s.path; W.push(`NOAA AI (ProbSevere): storm ${Math.round(pn.s.d)} mi ${cardinal(brg(pn.s))} has ${pn.s.pt}% tornado, ${pn.s.ph}% hail, ${pn.s.pw}% wind odds in the next hour${sp0.over ? ', over you now' : `, headed your way: front edge ${psEta(sp0.eta)}`}`); }
   if (!W.length && pk.T == null) W.push('Waiting for the NWS forecast grid');
   return W;
 }
@@ -3178,7 +3238,8 @@ function tsOf(k, d) {
   }
   return d.out ? d.out.ts : null;
 }
-const sevOf = d => d.out ? (!!d.out.sev || !!(d.rad && d.rad.mesh >= 1)) : d.rad && d.rad.mesh != null ? d.rad.mesh >= 1 : null;
+/* 1 = a severe report or 1 in radar hail within 25 mi, 0.5 = only a warning here (5.0.2), 0 = neither */
+const sevOf = d => { const r = d.rad && d.rad.mesh != null ? d.rad.mesh >= 1 : null, o = d.out; return !o ? (r == null ? null : r ? 1 : 0) : r || o.n || (o.sev && !o.warn) ? 1 : o.warn ? 0.5 : 0; };
 /* Starting points before there is history, by SPC risk level (none, thunder, marginal, slight, enhanced+). */
 const CLP = { ts: [0.03, 0.2, 0.45, 0.6, 0.7], sev: [0.002, 0.01, 0.06, 0.15, 0.3] };
 const CLDEF = { ts: { '-1': { p: 0.03, n: 0 }, 0: { p: 0.2, n: 0 }, 1: { p: 0.45, n: 0 }, 2: { p: 0.6, n: 0 }, 3: { p: 0.7, n: 0 } }, sev: { '-1': { p: 0.002, n: 0 }, 0: { p: 0.01, n: 0 }, 1: { p: 0.06, n: 0 }, 2: { p: 0.15, n: 0 }, 3: { p: 0.3, n: 0 } } };
@@ -3212,11 +3273,12 @@ function lrnStats(d0) {
     for (const [k, d] of D) {
       const f = d.fc[s], o = tg === 'ts' ? tsOf(k, d) : sevOf(d); if (f == null || o == null) continue;
       const w = d0 == null ? 1 : seasW(k, d0);
-      r.n++; r.E += f; r.O += o ? 1 : 0; r.wn += w; r.wE += w * f; r.wO += w * (o ? 1 : 0);
+      r.n++; r.E += f; r.O += +o; r.wn += w; r.wE += w * f; r.wO += w * o;
+      if (o === 0.5) continue; // a warning alone is neither a catch, a miss nor a false alarm
       if (o) { r.ev++; f >= thr ? r.hit++ : r.miss++; } else if (f >= thr * 3) r.fa++;
     }
   }
-  st.days = D.length; st.sev = D.filter(([, d]) => sevOf(d)).length; st.ts = D.filter(([k, d]) => tsOf(k, d)).length;
+  st.days = D.length; st.sev = D.filter(([, d]) => sevOf(d) === 1).length; st.wrn = D.filter(([, d]) => sevOf(d) === 0.5).length; st.ts = D.filter(([k, d]) => tsOf(k, d)).length;
   return st;
 }
 let LWM = { k: '', v: null };
@@ -3226,12 +3288,12 @@ function learnW() {
   if (LWM.k === k && LWM.v) return LWM.v;
   /* Each source's trust, weighted toward this time of year (between x0.5 and x1.5) */
   const d0 = doyK(dayKey(Date.now())), st = lrnStats(d0), w = { st, d0 };
-  for (const s in LSRC) { const r = st[s]; w[s] = r.wn < 10 ? 1 : Math.max(0.5, Math.min(1.5, (r.wO + 2) / (r.wE + 2))); }
+  for (const s in LSRC) { const r = st[s]; const x = Math.max(r.wO, r.wE), raw = Math.max(0.5, Math.min(1.5, (r.wO + 2) / (r.wE + 2))); w[s] = r.wn < 10 ? 1 : 1 + (raw - 1) * x / (x + 3); } // 5.0.2: one storm day moves trust a little; it takes several to move it a lot
   /* SPC trust by risk level, this time of year (marginal, slight, enhanced+), pulled toward the overall SPC trust when days are few */
   w.Sc = {}; const by = {};
   for (const [dk, d] of Object.entries(LRN.days)) {
     if (!d.fc || !d.out || d.fc.late || d.fc.S == null) continue; const b = catBin(d.fc.c); if (b < 1) continue;
-    const o = sevOf(d), x = by[b] || (by[b] = { E: 0, O: 0, n: 0 }), sw = seasW(dk, d0); x.E += sw * d.fc.S; x.O += sw * (o ? 1 : 0); x.n += sw;
+    const o = sevOf(d), x = by[b] || (by[b] = { E: 0, O: 0, n: 0 }), sw = seasW(dk, d0); x.E += sw * d.fc.S; x.O += sw * o; x.n += sw;
   }
   for (const b in by) { const x = by[b], e = Math.max(0.02, x.E / Math.max(x.n, 1e-6)); w.Sc[b] = Math.max(0.4, Math.min(2, (x.O + 3 * w.S * e) / (x.E + 3 * e))); }
   /* How often each SPC risk level brought thunder and severe storms here at this time of year */
@@ -3240,13 +3302,13 @@ function learnW() {
     if (!d.fc || d.fc.late || d.fc.c == null) continue;
     const b = catBin(d.fc.c), sw = seasW(dk, d0), t = tsOf(dk, d), v = sevOf(d);
     if (t != null) { cl.ts[b].w += sw; cl.ts[b].o += sw * (t ? 1 : 0); cl.ts[b].n++; }
-    if (v != null) { cl.sev[b].w += sw; cl.sev[b].o += sw * (v ? 1 : 0); cl.sev[b].n++; }
+    if (v != null) { cl.sev[b].w += sw; cl.sev[b].o += sw * v; cl.sev[b].n++; }
   }
   w.CL = { ts: {}, sev: {} };
   for (const b of [-1, 0, 1, 2, 3]) for (const y of ['ts', 'sev']) { const x = cl[y][b]; w.CL[y][b] = { p: (x.o + 4 * CLP[y][b + 1]) / (x.w + 4), n: x.n, w: Math.round(x.w) }; }
   /* Timing: when storms really started here vs. the start of the forecast window (hours; later is positive) */
-  const offs = []; for (const d of Object.values(LRN.days)) if (d.fc && d.fc.w0 && !d.fc.late && d.out && d.out.t0) { const o = (d.out.t0 - d.fc.w0) / 36e5; if (Math.abs(o) <= 12) offs.push(o); }
-  offs.sort((a, b) => a - b); w.tn = offs.length; w.toff = offs.length >= 3 ? Math.round(offs[offs.length >> 1] * 2) / 2 : 0;
+  const offs = []; for (const d of Object.values(LRN.days)) if (d.fc && d.fc.w0 && !d.fc.late && d.out && d.out.t0) { const o = (d.out.t0 - d.fc.w0) / 36e5; if (Math.abs(o) <= 9) offs.push(o); }
+  offs.sort((a, b) => a - b); w.tn = offs.length; w.toff = offs.length >= 5 ? Math.max(-3, Math.min(3, Math.round(offs[offs.length >> 1] * 2) / 2)) : 0;
   w.CAL = calTab(); w.TF = tfStats();
   LWM = { k, v: w };
   return w;
@@ -3264,7 +3326,7 @@ function calTab() {
       const x = d.ld[L]; if (!x || x.late) continue;
       for (const [y, f] of [['ts', 'Pt'], ['sev', 'Sv']]) {
         const o = truth[y], pv = x[f]; if (o == null || pv == null) continue;
-        const G = T[y][Math.min(2, +L)], b = G.bins[CB.findIndex((c, i) => pv >= c && pv < CB[i + 1])], ov = o ? 1 : 0;
+        const G = T[y][Math.min(2, +L)], b = G.bins[CB.findIndex((c, i) => pv >= c && pv < CB[i + 1])], ov = +o;
         G.n++; G.p += pv; G.o += ov; G.bs += (pv - ov) * (pv - ov); if (b) { b.n++; b.p += pv; b.o += ov; }
       }
     }
@@ -3282,9 +3344,9 @@ function calApply(p, y, lead, W) {
   const b = G.bins[CB.findIndex((c, i) => p >= c && p < CB[i + 1])]; if (!b || b.n < 5) return p;
   return Math.max(0, Math.min(0.99, p * Math.max(0.33, Math.min(3, b.pc / Math.max(0.005, b.pm)))));
 }
-let LLT = 0;
+let LLT = 0, LLN = 0;
 function lrnLead(O) {
-  const now = Date.now(); if (now - LLT < 5 * 6e4 || !LX()) return; LLT = now;
+  const now = Date.now(), nIn = lrnIn(PMEMO.v || { hrs: [] }); if ((now - LLT < 5 * 6e4 && nIn <= LLN) || !LX()) return; LLT = now; LLN = nIn;
   const L = lrn(); let ch = false;
   for (const o of O) {
     const d = L.days[o.k] || (L.days[o.k] = {}), ld = d.ld || (d.ld = {}), x = { Pt: +o.Pt0.toFixed(3), Sv: +o.Sv0.toFixed(4), lv: o.lv };
@@ -3335,7 +3397,7 @@ function analogs(k) {
 /* Track record here: SPC's day-ahead category vs. severe reports within 25 miles. Rows: none, thunder, marginal, slight, enhanced+ */
 const TRKN = ['General thunder', 'Marginal', 'Slight', 'Enhanced or higher'];
 function lrnTrack() {
-  const r = {}; for (const d of Object.values(lrn().days)) { if (!d.fc || !d.out || d.fc.late || d.fc.c == null) continue; const c = Math.min(3, d.fc.c); const x = r[c] || (r[c] = { n: 0, hit: 0 }); x.n++; if (d.out.sev) x.hit++; }
+  const r = {}; for (const d of Object.values(lrn().days)) { if (!d.fc || !d.out || d.fc.late || d.fc.c == null) continue; const c = Math.min(3, d.fc.c); const x = r[c] || (r[c] = { n: 0, hit: 0 }); x.n++; if (d.out.n) x.hit++; }
   return r;
 }
 /* History: replay the past year from NOAA's SPC archive (the day-ahead outlook for this spot, then the storm reports
@@ -3438,8 +3500,10 @@ async function jNCEI() {
 /* 4.8: radar-based scoring. NOAA's MRMS radar hail size (MESH) and rotation tracks for the day within 25 miles don't
    depend on someone calling in a report. NOAA keeps them about a day, so yesterday's are read today. */
 const MRMSD = 'https://mrms.ncep.noaa.gov/2D/';
-const radFile = (p, k) => { const d = new Date(dayStart(dayKey(dayStart(k) + 36 * 36e5))); return `${MRMSD}${p}/MRMS_${p}_00.50_${d.getUTCFullYear()}${p2(d.getUTCMonth() + 1)}${p2(d.getUTCDate())}-${p2(d.getUTCHours())}${p2(Math.floor(d.getUTCMinutes() / 30) * 30)}00.grib2.gz`; };
-const radTodo = () => { if (!LX()) return null; const y = dayKey(Date.now() - 864e5), d = lrn().days[y]; return d && d.fc && !d.rad && Date.now() > dayStart(dayKey(Date.now())) + 45 * 6e4 ? y : null; };
+/* 5.0.2: from NOAA's public MRMS archive, which keeps every day, so a day still gets its radar check if the app wasn't opened the day after */
+const MRMSA = 'https://noaa-mrms-pds.s3.amazonaws.com/CONUS/';
+const radFile = (p, k) => { const d = new Date(dayStart(dayKey(dayStart(k) + 36 * 36e5))), y = `${d.getUTCFullYear()}${p2(d.getUTCMonth() + 1)}${p2(d.getUTCDate())}`; return `${MRMSA}${p}_00.50/${y}/MRMS_${p}_00.50_${y}-${p2(d.getUTCHours())}${p2(Math.floor(d.getUTCMinutes() / 30) * 30)}00.grib2.gz`; };
+const radTodo = () => { if (!LX() || Date.now() < dayStart(dayKey(Date.now())) + 45 * 6e4) return null; const a = dayStart(dayKey(Date.now())); for (let i = 1; i <= 5; i++) { const k = dayKey(a - i * 864e5 + 12 * 36e5), d = lrn().days[k]; if (d && d.fc && !d.fc.bf && !d.rad) return k; } return null; };
 async function jRadar() {
   const k = radTodo(); if (!k) return { n: 0 };
   const L = lrn(), d = L.days[k], f = d.fc || {}, P = LX();
@@ -3452,9 +3516,19 @@ async function jRadar() {
   lrnSave(); LWM.k = '';
   return { n: 1, k, mesh: d.rad.mesh, rot: d.rad.rot };
 }
-let LCT = 0;
+let LCT = 0, LCN = 0;
+/* 5.0.2: the slower models take a few minutes to load. A save made before they arrive keeps their numbers from an earlier save
+   for the same day (up to 18 hours old) instead of wiping them, and a new save follows as soon as more sources are in. */
+const LMODEL = ['Hr', 'Hu', 'E', 'Lt', 'Hl', 'Nb', 'Rt', 'Rf', 'Gm', 'T'];
+const lrnIn = P => (P.hrs.some(h => h.fr) ? 1 : 0) + (P.hrs.some(h => h.nb != null) ? 1 : 0) + (P.hrs.some(h => h.rf) ? 1 : 0) + (ST.gml.d ? 1 : 0) + P.hrs.filter(h => h.fr).length / 100;
+function lrnMerge(b, old, at) {
+  if (!old || old.bf || !at || Date.now() - at > 18 * 36e5) return b;
+  let kept = 0; for (const k of LMODEL) if (b[k] == null && old[k] != null) { b[k] = old[k]; kept++; }
+  if (kept) { if (!b.ev && old.ev) b.ev = old.ev; if ((old.lv || 0) > b.lv) { b.lv = old.lv; if (old.w0) { b.w0 = old.w0; b.w1 = old.w1; b.wl = old.wl; } } }
+  return b;
+}
 function lrnCapture(P) {
-  const now = Date.now(); if (now - LCT < 5 * 6e4 || !ST.grid.d) return; LCT = now;
+  const now = Date.now(), nIn = lrnIn(P); if ((now - LCT < 5 * 6e4 && nIn <= LCN) || !ST.grid.d) return; LCT = now; LCN = nIn;
   const L = lrn(), today = dayKey(now), by = {};
   for (const h of P.hrs) {
     const k = dayKey(h.t), b = by[k] || (by[k] = { T: null, Hr: null, S: 0, Hu: null, G: 0, E: null, Lt: null, Hl: null, Nb: null, Rt: null, Rf: null, Gm: null, n: 0, lv: 0, c: -1 });
@@ -3472,8 +3546,9 @@ function lrnCapture(P) {
   for (const k in by) {
     if (k < today) continue;
     const b = by[k], d = L.days[k] || (L.days[k] = {});
-    if (k > today) { if (b.n >= 20) { d.fc = b; d.at = now; } }
+    if (k > today) { if (b.n >= 20) { d.fc = lrnMerge(b, d.fc, d.at); d.at = now; } }
     else if (!d.fc) { b.late = lhr(now) >= 10; d.fc = b; d.at = now; }
+    else if (!d.fc.bf && !d.fc.late && lhr(now) < 10) for (const q of LMODEL) if (d.fc[q] == null && b[q] != null) d.fc[q] = b[q]; // this morning's models fill what last night's save lacked
   }
   const ks = Object.keys(L.days).sort(); while (ks.length > 2700) delete L.days[ks.shift()];
   lrnSave();
@@ -3486,22 +3561,30 @@ function lrnAlerts(D) {
 const TSRE = /(^|\s)(\+|-|VC)?TS[A-Z]*(?=\s|$)/;
 async function jVerify() {
   const L = lrn(), LXv = LX(), today = dayKey(Date.now());
-  const todo = Object.keys(L.days).filter(k => k < today && L.days[k].fc && !L.days[k].out && Date.now() - dayStart(k) < 6 * 864e5).sort();
+  const todo = Object.keys(L.days).filter(k => k < today && lrnDue(L.days[k], k)).sort();
   if (!todo.length) return { n: 0, at: Date.now() };
   let sd = {}; try { sd = JSON.parse(nat('stormDays') || '{}') || {}; } catch (e) {}
   for (const k of todo.slice(0, 3)) {
     const csv = await get(`https://www.spc.noaa.gov/climo/reports/${k.slice(2, 4)}${k.slice(5, 7)}${k.slice(8, 10)}_rpts.csv`);
     const rp = parseLSR(csv, Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10), 12)).filter(r => isFinite(r.lat) && miles(LXv.lat, LXv.lon, r.lat, r.lon) <= 25);
-    let ts = null; const st = STNS()[0];
-    if (st) { const a = dayStart(k), j = await getJ(`${NWS}/stations/${st[0]}/observations?start=${new Date(a).toISOString().slice(0, 19)}Z&end=${new Date(a + 864e5).toISOString().slice(0, 19)}Z`, null); if (j && j.features && j.features.length) ts = j.features.some(f => TSRE.test(String((f.properties || {}).rawMessage || '').split(' RMK')[0])); }
+    let ts = null, th = []; const st = STNS()[0];
+    if (st) { const a = dayStart(k), j = await getJ(`${NWS}/stations/${st[0]}/observations?start=${new Date(a).toISOString().slice(0, 19)}Z&end=${new Date(a + 864e5).toISOString().slice(0, 19)}Z`, null); if (j && j.features && j.features.length) {
+      const o = j.features.map(f => [Date.parse((f.properties || {}).timestamp), TSRE.test(String((f.properties || {}).rawMessage || '').split(' RMK')[0])]).filter(x => x[1] && isFinite(x[0])).map(x => x[0]).sort((x, y) => x - y);
+      ts = o.length > 0; th = o.filter((t, i) => !i || t - o[i - 1] > 2 * 36e5); // 5.0.2: when each round of thunder began
+    } }
     const warn = sd[k] || L.days[k].warn || '';
     L.days[k].out = { sev: rp.length > 0 || !!warn, n: rp.length, ty: [...new Set(rp.map(r => r.type))], warn, ts: ts === null ? (rp.length ? true : null) : ts || rp.length > 0 || !!warn, st: st ? st[0] : '' };
-    if (rp.length) { L.days[k].out.t0 = Math.min(...rp.map(r => r.t)); L.days[k].out.t1 = Math.max(...rp.map(r => r.t)); }
+    /* Timing learns from the first severe report or, without one, the round of thunder closest to the forecast window */
+    const o = L.days[k].out, w0 = (L.days[k].fc || {}).w0; o.th = th;
+    if (rp.length) { o.t0 = Math.min(...rp.map(r => r.t)); o.t1 = Math.max(...rp.map(r => r.t)); }
+    else if (th.length && w0) o.t0 = th.slice().sort((x, y) => Math.abs(x - w0) - Math.abs(y - w0))[0];
   }
   lrnSave(); LWM.k = '';
   return { n: todo.length, at: Date.now() };
 }
-const lrnTodo = () => { const L = lrn(), today = dayKey(Date.now()); return Object.keys(L.days).some(k => k < today && L.days[k].fc && !L.days[k].out && Date.now() - dayStart(k) < 6 * 864e5); };
+/* Days to check: not checked yet, or checked before 5.0.2 with thunder but no start time */
+const lrnDue = (d, k) => !!d.fc && Date.now() - dayStart(k) < 6 * 864e5 && (!d.out || (!d.out.bf && d.out.ts && !d.out.th));
+const lrnTodo = () => { const L = lrn(), today = dayKey(Date.now()); return Object.keys(L.days).some(k => k < today && lrnDue(L.days[k], k)); };
 
 /* ---------- the forecast map ---------- */
 let FMAP = null, FDIV = null, FRAD = null, FCV = null, FPS = null, FKEY = '', FPSIG = '', FSDRAG = false;
@@ -3841,11 +3924,17 @@ function hrDetail(x) {
   else if (x.fr && x.fr.s.cape) s += kv('Instability', x.fr.s.cape + ' J/kg');
   return s + '</div>';
 }
+/* 5.0.2: say which models are not in the odds yet, so a number that is still settling doesn't look final */
+function prMiss() {
+  const M = [['hrrr', 'HRRR', () => HR.frames.length], ['nbm', 'NOAA blend', () => NBD()], ['refs', 'REFS ensemble', () => ST.refs.d && ST.refs.d.loc === locKey()], ['gml', 'SPC machine learning', () => ST.gml.d && ST.gml.d.loc === locKey()]].filter(([k, , ok]) => ST[k] && !ok()), n = x => x.map(m => m[1]).join(', ');
+  const bad = M.filter(([k]) => ST[k].err && !ST[k].busy), wait = M.filter(m => !bad.includes(m));
+  return (wait.length ? `<p class="sm c1"><b>Still loading:</b> ${esc(n(wait))}. The odds can change when they arrive (up to 5 minutes).</p>` : '') + (bad.length ? `<p class="sm c2"><b>Not in these odds:</b> ${esc(n(bad))}. NOAA's server didn't answer; retrying.</p>` : '');
+}
 function prHero(P) {
   const lv = P.top, why = P.why;
   return `<section class="card prh" style="border-color:var(--l${lv})"><div class="prtop">${ico('i-storm', 'prico')}<div><span class="prlv l${lv}">${esc(PLVN[lv])}</span><p class="prwin">${lv ? esc(prWin(P)) : 'No storms expected in the next 48 hours'}</p></div></div>
   ${why.length ? `<ul class="prwhy">${why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
-  <p class="mute sm">An estimate the app builds from NOAA data for ${esc(LNF())}${P.W.st.days >= 10 ? `, tuned by ${P.W.st.days} days of checking forecasts here` : ''}. It is not an NWS forecast; watches, warnings and the alarm still come from NWS.</p></section>`;
+  ${prMiss()}<p class="mute sm">An estimate the app builds from NOAA data for ${esc(LNF())}${P.W.st.days >= 10 ? `, tuned by ${P.W.st.days} days of checking forecasts here` : ''}. It is not an NWS forecast; watches, warnings and the alarm still come from NWS.</p></section>`;
 }
 function hrrrStat() {
   const s = ST.hrrr, pr = HR.prog, n = HR.frames.length;
@@ -3866,18 +3955,18 @@ function prMapBody() {
   ${n ? hrrrStat() : ''}`;
 }
 function prLive() {
-  const st = psStorms().filter(s => s.d <= 100 && (s.ps >= 3 || s.d <= 25)).sort((a, b) => (b.ps + (b.path.dmin <= 10 ? 40 : 0) - b.d / 4) - (a.ps + (a.path.dmin <= 10 ? 40 : 0) - a.d / 4)).slice(0, 6);
+  const st = psStorms().filter(s => s.d <= 100 && (s.ps >= 3 || s.d <= 25 || s.path.eta != null)).sort((a, b) => (b.ps + (b.path.eta != null ? 40 : 0) - b.d / 4) - (a.ps + (a.path.eta != null ? 40 : 0) - a.d / 4)).slice(0, 6), old = psOld();
   const s = ST.ps;
   let body;
   if (!s.d) body = s.err ? `<p class="empty">ProbSevere unavailable (${esc(s.err)}). Retrying.</p>` : '<p class="mute sm">Loading NOAA ProbSevere…</p>';
   else if (!st.length) body = `<p class="empty">No storms within 100 miles right now.</p>`;
   else body = st.map(x => {
-    const p = x.path, hit = p.dmin <= 10 && x.d > 6, over = x.d <= 6;
-    return `<div class="psrow" style="border-color:${PSCOL(x)}"><div class="psh"><b>${over ? 'Over you' : `${Math.round(x.d)} mi ${cardinal(brg(x))}`}</b><span class="mute sm">moving ${cardinal(p.dir)} ${spU(p.mph)}</span></div>
+    const p = x.path, over = p.over, hit = p.eta != null && !over;
+    return `<div class="psrow" style="border-color:${PSCOL(x)}"><div class="psh"><b>${over ? 'Over you' : `Front edge ${Math.round(p.edge)} mi, ${cardinal(brg(p))}`}</b><span class="mute sm">moving ${cardinal(p.dir)} ${spU(p.mph)}</span></div>
       <div class="psb">${[['Tornado', x.pt], ['Hail', x.ph], ['Wind', x.pw], ['Any', x.ps]].map(([n, v]) => `<span class="${v >= 50 ? 'c3' : v >= 20 ? 'c2' : v >= 10 ? 'c1' : ''}"><b class="hud">${v}%</b>${n}</span>`).join('')}</div>
-      <p class="sm">${hit ? `<b class="c2">Headed your way:</b> ${p.dmin < 2 ? 'over you' : `within ${Math.round(p.dmin)} mi`} in about ${Math.round(p.tmin)} min` : over ? '<b class="c2">On top of your location now</b>' : p.tmin > 0 && p.dmin < x.d ? `Closest pass about ${Math.round(p.dmin)} mi in ${Math.round(p.tmin)} min` : 'Moving away or past you'}${x.mesh >= 0.5 ? ` · radar hail estimate ${x.mesh.toFixed(2)} in` : ''}</p></div>`;
+      <p class="sm">${hit ? `<b class="c2">Headed your way:</b> front edge ${psEta(p.eta)}` : over ? '<b class="c2">On top of your location now</b>' : p.tmin > 0 && p.dmin < p.d ? `Closest pass about ${Math.round(p.dmin)} mi in ${Math.round(p.tmin)} min` : 'Moving away or past you'}${x.mesh >= 0.5 ? ` · radar hail estimate ${x.mesh.toFixed(2)} in` : ''}</p></div>`;
   }).join('');
-  return card('Live storms near you', `<p class="mute sm">NOAA/CIMSS ProbSevere v3 is a set of machine-learning models NOAA runs on every storm, using radar, satellite, lightning and the HRRR environment. Percentages are its odds of a tornado, 1 in.+ hail or 58 mph+ wind in the next 60 minutes.${s.d ? ` Data ${esc(tm(s.d.valid))}.` : ''}</p>${body}`);
+  return card('Live storms near you', `<p class="mute sm">NOAA/CIMSS ProbSevere v3 is a set of machine-learning models NOAA runs on every storm, using radar, satellite, lightning and the HRRR environment. Percentages are its odds of a tornado, 1 in.+ hail or 58 mph+ wind in the next 60 minutes. Arrival times are estimates: about 4 in 10 storms on this path weaken or miss, and new ones can form close by. Act on NWS warnings, not on these times.${s.d ? ` Data ${esc(tm(s.d.valid))}.` : ''}</p>${s.d && old >= 10 ? `<p class="sm c2"><b>This storm data is ${old} minutes old.</b> Storms have moved since then.</p>` : ''}${body}`);
 }
 function bfLine(L) {
   const b = L.bf, s = ST.bf, yrs = Math.round((Date.now() - dayStart(BFSTART)) / 864e5 / 365.25);
@@ -3942,9 +4031,9 @@ function prLearn() {
     const out = !o ? (k === today ? 'today' : 'checking soon') : [o.ts ? 'thunder' : o.ts === false ? 'no thunder' : '', o.n ? `${o.n} severe report${o.n > 1 ? 's' : ''} within 25 mi (${o.ty.join(', ').toLowerCase()})` : '', o.warn ? (o.warn.includes('TO') ? 'tornado warning' : 'severe warning') : ''].filter(Boolean).join(' · ') || 'quiet';
     return `<div class="lrow"><b>${esc(fMD.format(dayStart(k) + 12 * 36e5))}</b><span>${esc(f)}</span><span class="mute">${esc(out)}</span></div>`;
   }).join('');
-  return card('Track record', `<p class="sm">Every day the app saves what it expected for ${esc(LNF())} the day before, then checks it against what happened: thunder at ${STNS()[0] ? esc(STNS()[0][0]) : 'the nearest NWS station'}, SPC storm reports within 25 miles, and tornado or severe warnings here. Sources that keep over-calling storms here get trusted less, and ones that under-call get trusted more (between ×0.5 and ×1.5).</p>
-    <p class="sm"><b>${st.days}</b> day${st.days === 1 ? '' : 's'} checked · ${st.ts} with thunder · ${st.sev} with severe weather${st.days < 10 ? ` · trust starts adjusting after 10 checked days` : ''}</p>
-    ${bfLine(L)}${ncLine(L)}${radLine(L)}${W.tn ? `<p class="mute sm">Timing: ${W.tn} stormy day${W.tn === 1 ? '' : 's'} compared so far; ${W.tn >= 3 ? (Math.abs(W.toff) >= 1 ? `storms have started about ${Math.abs(W.toff)} h ${W.toff > 0 ? 'later' : 'earlier'} than forecast, so the window is shifted by that much` : 'storms have arrived on time, within an hour') : 'needs 3 before it adjusts the window'}.</p>` : ''}<p class="mute sm">Storm types: ${styBfLine()}</p>
+  return card('Track record', `<p class="sm">Every day the app saves what it expected for ${esc(LNF())} the day before, then checks it against what happened: thunder at ${STNS()[0] ? esc(STNS()[0][0]) : 'the nearest NWS station'}, SPC storm reports within 25 miles, radar hail, and warnings here. A warning with nothing severe confirmed within 25 miles counts as half a severe day. Sources that keep over-calling storms here get trusted less, and ones that under-call get trusted more (between ×0.5 and ×1.5).</p>
+    <p class="sm"><b>${st.days}</b> day${st.days === 1 ? '' : 's'} checked · ${st.ts} with thunder · ${st.sev} with severe weather${st.wrn ? ` · ${st.wrn} with only a warning` : ''}${st.days < 10 ? ` · trust starts adjusting after 10 checked days` : ''}</p>
+    ${bfLine(L)}${ncLine(L)}${radLine(L)}${W.tn ? `<p class="mute sm">Timing: ${W.tn} stormy day${W.tn === 1 ? '' : 's'} compared so far; ${W.tn >= 5 ? (Math.abs(W.toff) >= 1 ? `storms have started about ${Math.abs(W.toff)} h ${W.toff > 0 ? 'later' : 'earlier'} than forecast, so the window is shifted by that much` : 'storms have arrived on time, within an hour') : 'needs 5 before it adjusts the window'}.</p>` : ''}<p class="mute sm">Storm types: ${styBfLine()}</p>
     <table class="ltab"><tr><th>Source</th><th>Caught</th><th>False alarms</th><th>Trust</th></tr>${rows}</table>
     ${trackTab()}
     ${seasTab(W)}
@@ -4694,7 +4783,7 @@ function secNWR() {
 }
 
 /* Read-only view of the forecast state for the test harness */
-App.dbg = () => ({ SETS, PREFS, savePrefs, mdAll, mdReset: () => { MDM.k = ''; }, outlook5, jNCEI, jRadar, envAt, lrnStats, tsOf, sevOf, backupText, ST, HR, FS, FPS, FRAD, FMAP, chgSnap, chgList, CHG, glance, histYear, frzInfo, frzRows, frzChip, frzNext, frzSeasons, dayWord, dayLbl, inTxt, cdChips, warnRow, auroraTonight, ltgClock, derive, WATCH, jour, lrn, learnW, lrnTrack, jBackfill, dayKey, predict, fxDraw, FX, SLOWER, POW: () => POW, styCalc, styOut, spcModes, nhcPos, wpcFlags, bandP, styStats, styPredict, styS, styRep, regionRx, resetMemo: () => { PMEMO.k = ''; O5M.k = ''; LWM.k = ''; }, rerender: () => { lastHTML = ''; render(); }, JOBS, run, RF, analogs, calTab, tfStats, nbmWin, wintry48, refsAt, nmS, NMQ, NMC, gmlFor, grib2, mdStage: () => mdAll().map(m => [m.stage, m.lv, m.ens]) });
+App.dbg = () => ({ psStorms, lrnMerge, SETS, PREFS, savePrefs, mdAll, mdReset: () => { MDM.k = ''; }, outlook5, jNCEI, jRadar, envAt, lrnStats, tsOf, sevOf, backupText, ST, HR, FS, FPS, FRAD, FMAP, chgSnap, chgList, CHG, glance, histYear, frzInfo, frzRows, frzChip, frzNext, frzSeasons, dayWord, dayLbl, inTxt, cdChips, warnRow, auroraTonight, ltgClock, derive, WATCH, jour, lrn, learnW, lrnTrack, jBackfill, dayKey, predict, fxDraw, FX, SLOWER, POW: () => POW, styCalc, styOut, spcModes, nhcPos, wpcFlags, bandP, styStats, styPredict, styS, styRep, regionRx, resetMemo: () => { PMEMO.k = ''; O5M.k = ''; LWM.k = ''; }, rerender: () => { lastHTML = ''; render(); }, JOBS, run, RF, analogs, calTab, tfStats, nbmWin, wintry48, refsAt, nmS, NMQ, NMC, gmlFor, grib2, mdStage: () => mdAll().map(m => [m.stage, m.lv, m.ens]) });
 
 /* ---------- render + boot ---------- */
 /* ====================== 4.4: summary, changes, countdowns, places, history, journal, sharing ====================== */

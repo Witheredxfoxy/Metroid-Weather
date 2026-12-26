@@ -2,6 +2,7 @@
 First record real answers (about 4 minutes, deliberately slow):   MODE=fill SECS=420 python tests/noaa_limit.py
 Then replay them with the limit on (they go stale after a few hours): SECS=130 python tests/noaa_limit.py
 PREBLOCK=1 starts already blocked; SLIDE=10,18 moves the slider and saves pictures; MODE=live uses the real server once."""
+import threading
 from harness import *
 MODE = os.environ.get('MODE', 'replay'); SECS = int(os.environ.get('SECS', '75')); LIMIT = int(os.environ.get('LIMIT', '120')); PREBLOCK = os.environ.get('PREBLOCK')
 MOCK = MOCK.replace("window.NativeNet = {", "window.NativeNet = {\n  getBinRange(id, url, range){ window.pyFetchR(url, range).then(([c,b]) => App.net(id, c, b)); },", 1)
