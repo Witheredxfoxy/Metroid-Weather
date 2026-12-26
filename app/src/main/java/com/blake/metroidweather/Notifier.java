@@ -128,7 +128,7 @@ final class Notifier {
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
-                .setColor(0xFF3FE0FF)
+                .setColor(0xFF5CC9EA)
                 .setAutoCancel(true)
                 .setContentIntent(tap)
                 .build());
@@ -182,7 +182,7 @@ final class Notifier {
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle("Alerts snoozed until " + t)
                 .setContentText("Watches, advisories and heads-ups arrive silently. Warnings still sound.")
-                .setColor(0xFF3FE0FF)
+                .setColor(0xFF5CC9EA)
                 .setOngoing(false)
                 .setTimeoutAfter(Math.max(1000L, until - System.currentTimeMillis()))
                 .setContentIntent(openApp(c, "alerts", 12))
@@ -351,7 +351,7 @@ final class Notifier {
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(big))
-                .setColor(0xFF3FE0FF)
+                .setColor(0xFF5CC9EA)
                 .setAutoCancel(true)
                 .setContentIntent(openApp(c, "weather", 3))
                 .build();

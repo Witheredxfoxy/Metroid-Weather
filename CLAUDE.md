@@ -34,6 +34,8 @@ Release finished versions only.
 - The app's own outlooks and discussions say they are not official. Keep "the air could support storms", "storms are forecast"
   and "happening now" separate, and never call a tornado from model numbers alone.
 - Test alerts say TEST.
+- Color themes never change warning colors or the map, their accents stay clear of the warning colors, and their pictures never look like weather
+  (no snowflakes or suns). `tests/phone.py` checks the colors.
 
 **App**
 - Active NWS warnings are the first thing on Now and have no off switch.
@@ -47,9 +49,9 @@ Release finished versions only.
 
 | Path | What it is |
 |---|---|
-| `app/src/main/assets/app.js` | The app itself, shared by phone and Windows: data jobs (`JOBS`), cards (`card(...)`), settings (`SETS`), on/off switches (`SECS` and `PREFS.hide` for whole cards, `XT` and `xOn` for smaller parts), the map (`MF` layers, `mGrid`, `mPaint`, `tlStops`, `rotFind`), the forecast engine (`predict`, `outlook5`, `mdAll`), learning (`lrn*`, `calTab`), the GRIB2 reader (`grib2`) |
+| `app/src/main/assets/app.js` | The app itself, shared by phone and Windows: data jobs (`JOBS`), cards (`card(...)`), settings (`SETS`), on/off switches (`SECS` and `PREFS.hide` for whole cards, `XT` and `xOn` for smaller parts), the map (`MF` layers, `mGrid`, `mPaint`, `tlStops`, `rotFind`), the forecast engine (`predict`, `outlook5`, `mdAll`), learning (`lrn*`, `calTab`), the GRIB2 reader (`grib2`), color themes and their dates (`THM`, `thmDay`, `thmVars`) |
 | `app/src/main/assets/index.html`, `sky.js` | Page and styles; sun and moon tables |
-| `app/src/main/java/...` | Android side: background alerts, alarm, widgets, notifications, web requests |
+| `app/src/main/java/...` | Android side: background alerts, alarm, widgets, notifications, web requests. Widgets get their colors and theme dates from `lookPal` in `app.js` (`WidgetLook.java`) |
 | `desktop/src-tauri/` | Windows side (Tauri): `src/main.rs` for tray, alerts and web requests; `shim.js` stands in for the Android side |
 | `tests/` | Test suites and saved NOAA sample data |
 | `archive/` | The last version kept as a zip (5.0.1). Not used by the build |

@@ -15,7 +15,15 @@ Five tabs refresh on their own while the app is open:
 
 Pick the **location** on first launch, or any time by tapping the place name on the Briefing: **Current location** (the phone's GPS) or **City or ZIP** (any U.S. place, with recent searches as shortcuts). The briefing includes a **Ground and freeze report** with freeze hours, estimated ground temperatures, frost and bridge-icing risk. The app opens instantly with its last saved data, then updates.
 
-**Settings → What shows** has a switch for every card, each reading on Now, and each part of the Storms and Alerts tabs. NWS warnings have no switch. **Simple layout** is how a new install starts: horoscopes, the confidence table, the readiness score, shortcut buttons, and moving weather effects and decorations are off until switched on.
+**Settings → What shows** has a switch for every card, each reading on Now, and each part of the Storms and Alerts tabs. NWS warnings have no switch. **Simple layout** is how a new install starts: horoscopes, the confidence table, the readiness score, shortcut buttons and hanging decorations are off until switched on. Moving weather effects start on, kept subtle.
+
+**Settings → Look and units → Color theme:** Auto follows the seasons and holidays (Christmas, New Year, Valentine's, St. Patrick's, Easter, Memorial Day, July 4, Veterans Day, Halloween, Thanksgiving), or pick one of 14 themes. The phone's bars and the home-screen widgets match, in dark and light. Warning colors and the radar map never change.
+
+**New in 5.3: colors for every season.**
+- 14 color themes. Auto follows the seasons and holidays by date, or pick one in Settings → Look and units. The phone's bars match. Warning colors and the radar map never change.
+- A new icon, the radar bolt, on Android (with a one-color version), Windows, notifications and the header.
+- Home-screen widgets use the app's theme in dark and light and change on time while the app is closed.
+- Weather effects are on again by default, kept subtle; they stay off for anyone who had turned them off before 5.2.
 
 **Fixed in 5.2.1: the map follows the hour.**
 - Temperatures and wind at stations show the HRRR (or GFS) forecast for the hour on the strip instead of the current readings, in the same download. Watches and advisories at a later hour show only what is in effect then.

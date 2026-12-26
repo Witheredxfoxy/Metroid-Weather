@@ -578,7 +578,7 @@ const FIRST = !store.get('prefs');
 const XT = {
   m_wind: { g: 'cur', n: 'Wind', d: 1 }, m_hum: { g: 'cur', n: 'Humidity', d: 1 }, m_dew: { g: 'cur', n: 'Dewpoint', d: 1 }, m_prs: { g: 'cur', n: 'Pressure', d: 1 }, m_vis: { g: 'cur', n: 'Visibility', d: 1 }, m_ceil: { g: 'cur', n: 'Cloud ceiling', d: 1 },
   words: { g: 'cur', n: 'Forecast in words', x: 'When off, only the next high and low show', d: 1 }, stn: { g: 'cur', n: 'Weather station and time', d: 1 },
-  ready: { g: 'cur', n: 'Readiness score and alert level' }, jbtn: { g: 'cur', n: 'Journal button' },
+  motif: { g: 'cur', n: 'Season picture', x: 'A faint mitten, leaf, pumpkin and so on, to match the color theme', d: 1 }, ready: { g: 'cur', n: 'Readiness score and alert level' }, jbtn: { g: 'cur', n: 'Journal button' },
   chips: { g: 'now', n: 'Short notices', x: 'Lightning countdown, freeze, heat, a quake or aurora', d: 1 }, chg: { g: 'now', n: 'What changed since you last looked', d: 1 }, jump: { g: 'now', n: 'Shortcut buttons' },
   rain0: { g: 'now', n: 'Next hour card on dry days too' }, thgrid: { g: 'now', n: 'All 10 hazards as tiles' },
   live: { g: 'euro', n: 'Live storms near you', x: 'Shows only when storms are within 100 miles', d: 1 }, p48: { g: 'euro', n: 'Storm odds, next 48 hours', d: 1 }, md: { g: 'euro', n: 'Metroid discussions', x: 'Shows only when there is an area to watch', d: 1 }, analog: { g: 'euro', n: 'Days like today', d: 1 },
@@ -1057,7 +1057,7 @@ function secHero(D) {
     now = `<div class="hnow">${ico(wx(sky, day), 'wxi')}<b class="htemp hud">${dg(T)}</b><div class="hdesc"><b>${esc(sky || '—')}</b><span>Feels like ${dg(fl ?? T)}</span>${hl ? `<span>${hl}</span>` : ''}</div></div>
     ${tiles ? `<div class="hms">${tiles}</div>` : ''}${xOn('stn') ? `<p class="hsrc">${esc(o._n)} (${esc(o._id)}), ${o._mi} mi away, ${tm(o.timestamp)}${tiles.includes('<sup') ? '. <span class="c1">*</span> From its hourly report' : ''}</p>` : ''}`;
   }
-  return `<section class="card hero2" id="s-hero"><div class="hbar"><button class="locb" data-act="go" data-t="loc" aria-label="Location: ${esc(LNF())}. Change">${ico(FOLLOW ? 'ui-target' : 'ui-pin')}${esc(FOLLOW ? (ME && ME.name ? 'You · ' + ME.name : 'Your location') : LNF())}</button>${xOn('jbtn') ? `<button class="icb" data-act="jnote" aria-label="Write a weather journal note">${ico('ui-note')}</button>` : ''}${shareBtn('now', 'Share the forecast')}<button class="icb" data-act="sset" data-t="brief" aria-label="Choose what shows">${ico('ui-sliders')}</button></div>${now}${(() => { const g = glance(D); SHR.now = () => { const o = stationObs().find(x => val(x.temperature) != null); return [`Weather for ${LNF()}`, `${LNF()}: ${o ? dg(c2f(val(o.temperature))) + (o.textDescription ? ' and ' + lc1(o.textDescription) : '') + ' now. ' : ''}${g} (NOAA data, via Metroid Weather)`]; }; return g && xOn('words') ? `<p class="glance">${esc(g)}</p>` : ''; })()}
+  return `<section class="card hero2" id="s-hero">${xOn('motif') && PREFS.theme !== 'hc' && MOTIF[thmNow()] ? `<svg class="motif" viewBox="0 0 64 64" aria-hidden="true">${MOTIF[thmNow()]}</svg>` : ''}<div class="hbar"><button class="locb" data-act="go" data-t="loc" aria-label="Location: ${esc(LNF())}. Change">${ico(FOLLOW ? 'ui-target' : 'ui-pin')}${esc(FOLLOW ? (ME && ME.name ? 'You · ' + ME.name : 'Your location') : LNF())}</button>${xOn('jbtn') ? `<button class="icb" data-act="jnote" aria-label="Write a weather journal note">${ico('ui-note')}</button>` : ''}${shareBtn('now', 'Share the forecast')}<button class="icb" data-act="sset" data-t="brief" aria-label="Choose what shows">${ico('ui-sliders')}</button></div>${now}${(() => { const g = glance(D); SHR.now = () => { const o = stationObs().find(x => val(x.temperature) != null); return [`Weather for ${LNF()}`, `${LNF()}: ${o ? dg(c2f(val(o.temperature))) + (o.textDescription ? ' and ' + lc1(o.textDescription) : '') + ' now. ' : ''}${g} (NOAA data, via Metroid Weather)`]; }; return g && xOn('words') ? `<p class="glance">${esc(g)}</p>` : ''; })()}
   ${!xOn('ready') || !ready() ? '</section>' : `<div class="hstat s${D.now}"><svg viewBox="0 0 120 120" class="ring" role="img" aria-label="Readiness ${D.score} of 100"><circle cx="60" cy="60" r="52" fill="none" style="stroke:var(--track)" stroke-width="11"/><circle cx="60" cy="60" r="52" fill="none" stroke="var(--l${D.now})" stroke-width="11" stroke-linecap="round" stroke-dasharray="${on.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/><text x="60" y="73" text-anchor="middle" class="rn">${D.score}</text></svg>
   <div class="hx"><div class="lvr"><span>Now</span>${pill(D.now)}<span>Next 48 hours</span>${pill(D.peak)}</div><p class="hd">${esc(D.head)}</p><p class="mute sm">Readiness ${D.score} ${lbl(D.score)}${D.scorePeak < D.score ? ` → ${D.scorePeak} ${lbl(D.scorePeak)} at peak` : ''}</p></div></div></section>`}`;
 }
@@ -1097,7 +1097,7 @@ function secHours(D) {
   HC = { H, X, yT, W, L, st, n, i: si };
   const f1 = v => v.toFixed(1), line = H.map((h, i) => `${i ? 'L' : 'M'}${f1(X(i))} ${f1(yT(h.T))}`).join(' ');
   const k = st * 3 >= 20 ? 3 : st * 4 >= 20 ? 4 : 6;
-  let s = `<defs><linearGradient id="hgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fe0ff" stop-opacity=".3"/><stop offset="1" stop-color="#3fe0ff" stop-opacity="0"/></linearGradient></defs>`;
+  let s = `<defs><linearGradient id="hgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cy)" stop-opacity=".3"/><stop offset="1" style="stop-color:var(--cy)" stop-opacity="0"/></linearGradient></defs>`;
   H.forEach((h, i) => { const lh = lhr(h.t); if (lh === 0 && i) s += `<line class="dv" x1="${f1(L + i * st)}" x2="${f1(L + i * st)}" y1="26" y2="${base}"/>`; });
   s += `<path d="${line} L${f1(X(n - 1))} ${base} L${f1(X(0))} ${base}Z" fill="url(#hgr)"/><path d="${line}" class="tln"/>`;
   H.forEach((h, i) => { if (h.pop > 0) { const bh = Math.max(1.5, h.pop / 100 * ph); s += `<rect class="pb${/thunder/i.test(h.sf) ? ' ts' : /freezing|sleet|ice/i.test(h.sf) ? ' ic' : /snow|flurr/i.test(h.sf) ? ' sn' : ''}" x="${f1(X(i) - st * .36)}" y="${f1(base - bh)}" width="${f1(st * .72)}" height="${f1(bh)}" rx="1"/>`; } });
@@ -1349,10 +1349,13 @@ const SECS = [
   ['hist', 'Storm history', secHist], ['jour', 'Weather journal', secJour], ['river', 'Rivers and lakes near you', secRivers],
 ];
 const SEC = {}; SECS.forEach(s => { SEC[s[0]] = s; });
-/* 5.2 clean-up, once: horoscopes and the confidence table start switched off, and so do the moving weather effects and hanging
-   decorations in the app. Home-screen widgets keep the look they had. All of it can be switched back on in Settings. */
+/* 5.2 clean-up, once: horoscopes and the confidence table start switched off, and so do the hanging decorations.
+   5.3, once: the moving weather comes back, set to Subtle, unless it was off before 5.2 too. Widgets keep the look they had. */
 const HIDE0 = ['zoo', 'conf'];
-if (PREFS.tidy !== 52) { const o = Object.assign({ on: true, deco: true }, PREFS.fx || {}); PREFS.tidy = 52; PREFS.hide = [...new Set([...PREFS.hide, ...HIDE0])]; PREFS.fx = Object.assign({}, o, { on: false, deco: false, wid: o.on !== false, wdeco: o.deco !== false }); savePrefs(); }
+if (!(PREFS.tidy >= 53)) {
+  if (!PREFS.tidy) { const o = Object.assign({ on: true, deco: true, str: 'full' }, PREFS.fx || {}); PREFS.hide = [...new Set([...PREFS.hide, ...HIDE0])]; PREFS.fx = Object.assign({}, o, { on: false, deco: false, wid: o.on !== false, wdeco: o.deco !== false }); }
+  const o = PREFS.fx || {}; PREFS.fx = Object.assign({}, o, { wstr: o.str || 'full' }, o.on || o.wid === false ? {} : { on: true, str: 'subtle' }); PREFS.tidy = 53; savePrefs();
+}
 if (PREFS.hide.some(id => !SEC[id])) { PREFS.hide = PREFS.hide.filter(id => SEC[id]); savePrefs(); }
 const TOPS = ['rain', 'threat', 'hours', 'days', 'adv', 'sun', 'wx'];
 const lvOf = (D, ns) => Math.max(0, ...D.T.filter(t => ns.includes(t.n)).map(t => t.peak));
@@ -2177,7 +2180,7 @@ const SETS = [
   { g: 'Alerts', id: 'alarm', n: 'Tornado alarm and shelter', ic: 'hz-tornado', sub: () => (PREFS.alarm !== false ? 'Alarm on' : 'Alarm off') + (PREFS.safe ? ' · safe spot saved' : ''), body: setAlarm },
   { g: 'Alerts', id: 'storm', n: 'Storm mode', ic: 'hz-severe', sub: () => { const u = nat('stormUntil'), h = HZP(); if (u === null) return 'Android app only'; return (u > Date.now() ? `On until ${tm(u)}` : 'Off') + (h.autoStorm ? ' · starts by itself' : ''); }, body: setStorm },
   { g: 'Alerts', id: 'speak', n: 'Spoken alerts', ic: 'ui-speak', sub: () => { const h = HZP(); return h.speak === undefined ? 'Android app only' : SPEAKN[h.speak] || 'Warnings'; }, body: setSpeak },
-  { g: 'App', id: 'look', n: 'Look and units', ic: 'ui-pal', sub: () => `${({ dark: 'Dark', light: 'Light', system: DESK ? 'Match Windows' : 'Match phone', hc: 'High contrast' })[PREFS.theme || 'dark']} · ${isC() ? '°C' : '°F'} · ${wu()} · ${isMM() ? 'mm' : 'in'} · ${U().h24 ? '24-hour' : '12-hour'}`, body: () => lookPanel() },
+  { g: 'App', id: 'look', n: 'Look and units', ic: 'ui-pal', sub: () => `${THM[thmNow()].n} colors · ${({ dark: 'Dark', light: 'Light', system: DESK ? 'Match Windows' : 'Match phone', hc: 'High contrast' })[PREFS.theme || 'dark']} · ${isC() ? '°C' : '°F'} · ${wu()} · ${isMM() ? 'mm' : 'in'} · ${U().h24 ? '24-hour' : '12-hour'}`, body: () => lookPanel() },
   { g: 'App', id: 'brief', n: 'What shows', ic: 'ui-grid', sub: () => { const n = PREFS.hide.length + Object.keys(XT).filter(k => !xOn(k)).length; return n ? `${n} item${n > 1 ? 's' : ''} switched off` : 'Everything is on'; }, body: setBrief },
   { g: 'App', id: 'morning', n: 'Morning briefing and widget', ic: 'ui-clock', sub: () => { const m = nat('morning'); return m === null ? 'Android app only' : m < 0 ? 'Morning briefing off' : `Every day at ${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} AM`; }, body: setMorning },
   { g: 'Help', id: 'update', n: 'App updates', ic: 'ui-dl', dot: () => newsUnseen(), sub: () => { const u = jparse(nat('updateInfo')); if (!u) return 'Android app only'; const r = UPDR || u.last; return `Version ${u.have}${r && r.state === 'new' ? ' · update ready' : u.auto ? ' · tells you about updates' : ''}`; }, bad: () => { const u = jparse(nat('updateInfo')), r = UPDR || (u && u.last); return !!r && ['new', 'waiting', 'permission'].includes(r.state); }, body: setUpdate },
@@ -2257,10 +2260,17 @@ function powPanel() {
   return spanel('Battery saving', sbody(`${sseg('pow', p.pow === 'off' ? 'off' : 'auto', [['auto', 'Auto'], ['off', 'Always animate']], 'fx')}<p class="sm mute">Auto: weather effects hold still (decorations too) when your phone's battery saver is on, when the battery is at 20% or less and not charging, and after 2 minutes without a touch. Touch the screen to start them again. With battery saver on, the open app also refreshes non-urgent data half as often; alerts, storm discussions and watch details keep their normal pace.</p>${now ? `<p class="sm">${esc(now)}</p>` : ''}`),
     'Effects never run in the background, on the radar map or in high contrast. Widgets are still pictures and only redraw with each background check.');
 }
+function colorPanel() {
+  if (PREFS.theme === 'hc') return '';
+  const cur = THM[PREFS.color] ? PREFS.color : 'auto', light = document.documentElement.classList.contains('light'), nx = thmNext();
+  const sw = (k, t, n) => { const v = thmVars(k, light); return `<button class="thm${cur === t ? ' on' : ''}" data-act="look" data-k="col" data-t="${t}" aria-pressed="${cur === t}"><i style="background:${v.bg};border-color:${v.line}"><u style="background:${v.rib === 'none' ? v.cy : v.rib}"></u><svg viewBox="0 0 64 64" style="color:${v.cy};--hero:${v.bg}" aria-hidden="true">${MOTIF[k] || '<circle cx="32" cy="32" r="15" fill="currentColor"/>'}</svg></i><span>${esc(n)}</span></button>`; };
+  return spanel('Color theme', sbody(`<div class="thms">${sw(thmDay(), 'auto', 'Auto')}${Object.keys(THM).map(k => sw(k, k, THM[k].n)).join('')}</div>`), `Auto follows the seasons and holidays: ${THM[thmDay()].n} now${nx ? `, then ${THM[nx.k].n} on ${fMD.format(nx.t)}` : ''}. ${DESK ? '' : 'Home-screen widgets use the same theme. '}Warning colors and the radar map stay the same in every theme.`);
+}
 function lookPanel() {
   const u = U(), seg = (k, cur, opts) => sseg(k, cur, opts, 'look');
   const ts = nat('textScale');
-  return spanel('Theme', sbody(seg('theme', PREFS.theme || 'dark', [['dark', 'Dark'], ['light', 'Light'], ['hc', 'High contrast'], ['system', DESK ? 'Match Windows' : 'Match phone']])), 'High contrast uses pure black, white text and brighter colors, with the weather backgrounds turned off.')
+  return spanel('Theme', sbody(seg('theme', PREFS.theme || 'dark', [['dark', 'Dark'], ['light', 'Light'], ['hc', 'High contrast'], ['system', DESK ? 'Match Windows' : 'Match phone']])), 'High contrast uses pure black, white text and brighter colors, without color themes or weather effects.')
+    + colorPanel()
     + spanel('Cards', sbody(`<p class="sgh">Explanations</p>${seg('ex', PREFS.ex === 'show' ? 'show' : 'tap', [['tap', 'Behind the ? button'], ['show', 'Always show']])}<p class="sm mute">Tap a card's title to fold it to one line; the app remembers. Notes on how things work sit behind the ? on each card.</p><div class="btns"><button class="btn" data-act="ccall">Unfold every card</button></div>`))
     + fxPanel() + powPanel()
     + (ts === null ? '' : spanel('Text size', sbody(seg('ts', ts, [[85, 'Smaller'], [100, DESK ? 'Normal' : 'Phone default'], [115, 'Larger'], [130, 'Largest']])), (DESK ? 'Zooms the whole app.' : 'On top of your phone\'s own font size setting.')))
@@ -2317,6 +2327,13 @@ function setUpdate() {
 }
 /* ---------- 4.5: What's new, every version in short (newest first) ---------- */
 const CHANGES = [
+  { v: '5.3', d: 'Dec 2026', t: 'Colors for every season', i: [
+    'Color themes that follow the seasons and holidays by themselves, or pick one of 14 in Settings, Look and units. The bars at the top and bottom of the phone match.',
+    'Warning colors and the radar map stay the same in every theme.',
+    'New icon: a radar bolt, with a one-color version for phones with themed icons.',
+    'Home-screen widgets use the app\'s theme, in dark and light, and change with the season even when the app is closed.',
+    'Weather effects are back on, kept subtle. If you had them off before 5.2, they stay off. A faint season picture on the top card has its own switch in What shows.',
+  ] },
   { v: '5.2.1', d: 'Dec 2026', t: 'The map follows the hour', i: [
     'Fixed: temperatures and wind at stations stayed on the current readings when you moved ahead on the radar. They now show the forecast for the hour you pick, with an orange edge.',
     'Fixed: watches and advisories showed at hours when they are not in effect. At Now you see everything NWS has issued; at a later hour, only what is in effect then.',
@@ -2804,13 +2821,82 @@ function velLayer() {
 }
 
 /* Look and units */
-function applyTheme() {
-  const t = PREFS.theme || 'dark', sd = nat('systemDark');
-  const light = t === 'light' || (t === 'system' && (sd === false || (sd === null && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches)));
-  document.documentElement.classList.toggle('light', !!light);
-  document.documentElement.classList.toggle('hicon', t === 'hc');
-  nat('setTheme', !!light);
+/* 5.3: color themes for the seasons and holidays. d and l: a tint for the page and an accent for things you can tap, in dark and light.
+   r: the ribbon under the top bar. Warning colors never change, and tests/phone.py checks that every theme stays readable and that no
+   accent can be mistaken for a warning color. The map keeps its own colors, where blue means real and orange means forecast. */
+const THM = {
+  classic: { n: 'Classic', d: ['#1d6f8f', '#5cc9ea'], l: ['#00799a', '#006a86'] },
+  winter: { n: 'Winter', d: ['#3a62b0', '#9cc4ff'], l: ['#3b6fc0', '#2459a6'], r: ['#cfe4ff', '#7fb0f5', '#3b6fc0'] },
+  spring: { n: 'Spring', d: ['#4c8a45', '#b3dd95'], l: ['#5a9a3c', '#356c20'], r: ['#f4a6c8', '#ffe08a', '#8fcf7a'] },
+  summer: { n: 'Summer', d: ['#0c7f8c', '#5ddcd2'], l: ['#0a93a0', '#006c73'], r: ['#ffd45e', '#ff9e5e', '#35c2c9'] },
+  autumn: { n: 'Autumn', d: ['#96501f', '#ecbf9c'], l: ['#b0652a', '#6e4634'], r: ['#f0b34a', '#d9742f', '#8f3b24'] },
+  newyear: { n: 'New Year', d: ['#3d43a8', '#e9d9ac'], l: ['#4a4fae', '#38488c'], r: ['#ecd08a', '#b8c0ff', '#ecd08a'] },
+  valentine: { n: "Valentine's", d: ['#a8326a', '#ffb3cd'], l: ['#cc3f7c', '#a3285f'], r: ['#ffb3cd', '#e0447f', '#ffb3cd'] },
+  stpat: { n: "St. Patrick's", d: ['#0c8240', '#74e3a0'], l: ['#128f45', '#0b6b32'], r: ['#12a150', '#f5d67a', '#12a150'] },
+  easter: { n: 'Easter', d: ['#6d5cb8', '#cdbdff'], l: ['#8f7cd8', '#2d6d68'], r: ['#c9b6ff', '#ffe9a8', '#a8e6cf', '#ffc2dc'] },
+  usa: { n: 'Stars and Stripes', d: ['#1f4fa6', '#a9c7ff'], l: ['#2a5cb4', '#1f4a94'], r: ['#c8323c', '#ffffff', '#2a5cb4'] },
+  halloween: { n: 'Halloween', d: ['#5b318f', '#c4bbe6'], l: ['#6d47a0', '#4c4270'], r: ['#ff8a1f', '#2a1838', '#8a4fd0'] },
+  thanks: { n: 'Thanksgiving', d: ['#8a4630', '#e8cda4'], l: ['#a4602e', '#5f3d33'], r: ['#b5482c', '#e3a63c', '#6f7a2c'] },
+  xmas: { n: 'Christmas', d: ['#1c7a48', '#93dfb2'], l: ['#1f8650', '#12663c'], r: ['#c8323c', '#f7ead0', '#1f8650'] },
+  gray: { n: 'Graphite', d: ['#5b6670', '#c5d0d8'], l: ['#6b7680', '#3d5468'] },
+};
+/* Easter Sunday (Gregorian calendar, Meeus) */
+const easter = y => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114; return Date.UTC(y, Math.floor(n / 31) - 1, n % 31 + 1); };
+/* The theme for a day: a holiday when one is near, otherwise the season */
+function thmDay(t = Date.now()) {
+  const [y, m, d] = ymdIn(t, TZ), now = Date.UTC(y, m - 1, d), H = holidays(y), on = n => Date.parse(H.find(x => x[1] === n)[0]), days = (a, b, c) => now >= a - b * 864e5 && now <= a + c * 864e5, md = m * 100 + d;
+  if (md >= 1230 || md <= 102) return 'newyear';
+  if (md >= 207 && md <= 214) return 'valentine';
+  if (md >= 311 && md <= 317) return 'stpat';
+  if (days(easter(y), 7, 0)) return 'easter';
+  if (days(on('Memorial Day'), 3, 0) || (md >= 628 && md <= 705) || (md >= 1110 && md <= 1111)) return 'usa';
+  if (md >= 1015 && md <= 1031) return 'halloween';
+  if (days(on('Thanksgiving'), 7, 1)) return 'thanks';
+  if (md >= 1201 && md <= 1226) return 'xmas';
+  return m === 12 || m <= 2 ? 'winter' : m <= 5 ? 'spring' : m <= 8 ? 'summer' : 'autumn';
 }
+const thmNext = () => { const a = thmDay(); for (let i = 1; i < 130; i++) { const t = Date.now() + i * 864e5, k = thmDay(t); if (k !== a) return { k, t }; } return null; };
+const thmNow = () => THM[PREFS.color] ? PREFS.color : thmDay();
+const cMix = (a, b, f) => '#' + [1, 3, 5].map(i => { const x = parseInt(a.substr(i, 2), 16); return Math.round(x + (parseInt(b.substr(i, 2), 16) - x) * f).toString(16).padStart(2, '0'); }).join('');
+/* Every color a theme sets, worked out from its tint */
+function thmVars(k, light) {
+  const [t, c] = light ? THM[k].l : THM[k].d, r = THM[k].r;
+  return Object.assign(light ? { bg: cMix('#f7f8f9', t, 0.09), p: '#ffffff', p2: '#ffffff', line: cMix('#d8dfe4', t, 0.24), track: cMix('#dfe6ea', t, 0.2), bar: cMix('#ffffff', t, 0.08), hero: cMix('#ffffff', t, 0.17), mute: '#475a66', ink: '#0d2230' }
+    : { bg: cMix('#0a0e12', t, 0.13), p: cMix('#121820', t, 0.17), p2: cMix('#121820', t, 0.17), line: cMix('#2a343d', t, 0.34), track: cMix('#1c2730', t, 0.36), bar: cMix('#0f151b', t, 0.22), hero: cMix('#121820', t, 0.42), mute: '#a3b1bb', ink: '#eef3f6' }, { cy: c, rib: r ? `linear-gradient(90deg,${r.join(',')})` : 'none' });
+}
+let THMK = '', BARK = '';
+function applyTheme() {
+  const t = PREFS.theme || 'dark', sd = nat('systemDark'), root = document.documentElement;
+  const light = t === 'light' || (t === 'system' && (sd === false || (sd === null && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches)));
+  root.classList.toggle('light', !!light); root.classList.toggle('hicon', t === 'hc');
+  const k = thmNow(), V = thmVars(k, light); THMK = k; Object.keys(V).forEach(x => t === 'hc' ? root.style.removeProperty('--' + x) : root.style.setProperty('--' + x, V[x]));
+  nat('setTheme', !!light); BARK = ''; barSync();
+}
+/* The phone's status and navigation bars take the colors of the page next to them */
+function barSync() {
+  const hc = PREFS.theme === 'hc', light = document.documentElement.classList.contains('light'), bar = hc ? '#000000' : thmVars(thmNow(), light).bar, map = document.documentElement.classList.contains('onmap');
+  const top = map ? '#16212b' : bar, a = [top, light && !map, bar, light], key = a.join(); if (key !== BARK) { BARK = key; nat('setBars', ...a); }
+}
+/* A small drawing for the season behind the current conditions, all drawn for this app. None is a sun, cloud, raindrop or snowflake: next
+   to the current conditions those could be taken for the weather. */
+const MOTIF = (() => {
+  const rot = (n, b, o = 0) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${o + i * 360 / n} 32 32)">${b}</g>`).join(''), ln = (d, w = 3) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`, f = d => `<path d="${d}" fill="currentColor"/>`;
+  const heart = 'M32 56C10 40 6 28 10 19c4-9 17-9 22 2 5-11 18-11 22-2 4 9 0 21-22 37Z', star = (x, y, r) => f('M' + Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5, q = i % 2 ? r * 0.4 : r; return `${(x + q * Math.sin(a)).toFixed(1)} ${(y - q * Math.cos(a)).toFixed(1)}`; }).join('L') + 'Z');
+  return {
+    winter: f('M19 46V23a12.5 12.5 0 0 1 25 0v7c2-4 6-7 10-5 4 1.6 5 6 3 10l-8 11Z') + f('M18 50h32a3.5 3.5 0 0 1 3.5 3.5v4A3.5 3.5 0 0 1 50 61H18a3.5 3.5 0 0 1-3.5-3.5v-4A3.5 3.5 0 0 1 18 50Z') + '<path d="M25 33l6.5-6 6.5 6M25 41l6.5-6 6.5 6" fill="none" stroke="var(--hero)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    spring: rot(5, '<ellipse cx="32" cy="16" rx="8.5" ry="12.5" fill="currentColor" opacity=".8"/>') + '<circle cx="32" cy="32" r="6" fill="currentColor"/>',
+    summer: '<g transform="rotate(-14 32 32)">' + f('M10 22h44a22 22 0 0 1-44 0Z') + ln('M4.5 22a27.5 27.5 0 0 0 55 0', 3.4) + '<path d="M22 27v4M32 27v4M42 27v4M27 35v3.5M37 35v3.5" stroke="var(--hero)" stroke-width="3" stroke-linecap="round"/></g>',
+    autumn: f('M12 54C8 30 22 10 54 8 56 40 38 56 18 50Z') + '<path d="M9 58C18 44 30 32 44 20M24 41l-1-13M33 31l12 1" fill="none" stroke="var(--hero)" stroke-width="2.6" stroke-linecap="round"/>',
+    newyear: rot(12, ln('M32 22V12', 2.6) + '<circle cx="32" cy="5.5" r="2.4" fill="currentColor"/>') + '<circle cx="32" cy="32" r="3.4" fill="currentColor"/>',
+    valentine: f(heart),
+    stpat: rot(3, '<g transform="translate(17.6 5) scale(.45)">' + f(heart) + '</g>') + ln('M32 31c0 12 3 20 9 28', 3.6),
+    easter: f('M32 5C46 5 53 27 53 39a21 21 0 0 1-42 0C11 27 18 5 32 5Z') + '<path d="M13 30l6-5 6 5 7-5 7 5 6-5 6 5M12 43l7-5 6 5 7-5 7 5 6-5 7 5" fill="none" stroke="var(--hero)" stroke-width="3" stroke-linejoin="round"/>',
+    usa: star(26, 34, 24) + star(54, 14, 8) + star(56, 52, 6),
+    halloween: f('M29 14c0-5 2-8 7-9l1 4c-2 0-3 2-3 5Z') + '<ellipse cx="32" cy="36" rx="12" ry="21" fill="currentColor"/><ellipse cx="20" cy="37" rx="14" ry="19" fill="currentColor"/><ellipse cx="44" cy="37" rx="14" ry="19" fill="currentColor"/><path d="M17 32l6-7 5 8ZM47 32l-6-7-5 8ZM16 42l6 3 5-3 5 4 5-4 5 3 6-3c-3 9-9 12-16 12s-13-3-16-12Z" fill="var(--hero)"/>',
+    thanks: ln('M32 62V20', 2.8) + [0, 1, 2, 3].map(i => `<g transform="translate(0 ${i * 9})"><ellipse cx="24.5" cy="18" rx="4.4" ry="8" transform="rotate(-32 24.5 18)" fill="currentColor"/><ellipse cx="39.5" cy="18" rx="4.4" ry="8" transform="rotate(32 39.5 18)" fill="currentColor"/></g>`).join('') + '<ellipse cx="32" cy="9" rx="4.4" ry="8.5" fill="currentColor"/>',
+    xmas: f('M32 12 45 27H39L51 41H44L56 55H36V62H28V55H8L20 41H13L25 27H19Z') + star(32, 8, 7.5),
+  };
+})();
 App.sysTheme = () => { applyTheme(); };
 
 /* Any U.S. city or ZIP: offline Census gazetteer search, then NWS for the forecast */
@@ -5214,7 +5300,7 @@ function secNWR() {
 }
 
 /* Read-only view of the forecast state for the test harness */
-App.dbg = () => ({ MCUR, OBSL, psStorms, spcFor, lrnMerge, SETS, PREFS, savePrefs, mdAll, mdReset: () => { MDM.k = ''; }, outlook5, jNCEI, jRadar, envAt, lrnStats, tsOf, sevOf, backupText, ST, HR, TL, tlStops, mSync, mBox, MF, MFC, rotFind, rotDraw, dbzOf, mAt, map: () => MAP, cur: () => MCUR, chgSnap, chgList, CHG, glance, histYear, frzInfo, frzRows, frzChip, frzNext, frzSeasons, dayWord, dayLbl, inTxt, cdChips, warnRow, auroraTonight, ltgClock, derive, WATCH, jour, lrn, learnW, lrnTrack, jBackfill, dayKey, predict, fxDraw, FX, SLOWER, POW: () => POW, styCalc, styOut, spcModes, nhcPos, wpcFlags, bandP, styStats, styPredict, styS, styRep, regionRx, resetMemo: () => { PMEMO.k = ''; O5M.k = ''; LWM.k = ''; }, rerender: () => { lastHTML = ''; render(); }, JOBS, run, RF, analogs, calTab, tfStats, nbmWin, wintry48, refsAt, nmS, NMQ, NMC, gmlFor, grib2, mdStage: () => mdAll().map(m => [m.stage, m.lv, m.ens]) });
+App.dbg = () => ({ THM, thmDay, thmVars, lookPal, MOTIF, MCUR, OBSL, psStorms, spcFor, lrnMerge, SETS, PREFS, savePrefs, mdAll, mdReset: () => { MDM.k = ''; }, outlook5, jNCEI, jRadar, envAt, lrnStats, tsOf, sevOf, backupText, ST, HR, TL, tlStops, mSync, mBox, MF, MFC, rotFind, rotDraw, dbzOf, mAt, map: () => MAP, cur: () => MCUR, chgSnap, chgList, CHG, glance, histYear, frzInfo, frzRows, frzChip, frzNext, frzSeasons, dayWord, dayLbl, inTxt, cdChips, warnRow, auroraTonight, ltgClock, derive, WATCH, jour, lrn, learnW, lrnTrack, jBackfill, dayKey, predict, fxDraw, FX, SLOWER, POW: () => POW, styCalc, styOut, spcModes, nhcPos, wpcFlags, bandP, styStats, styPredict, styS, styRep, regionRx, resetMemo: () => { PMEMO.k = ''; O5M.k = ''; LWM.k = ''; }, rerender: () => { lastHTML = ''; render(); }, JOBS, run, RF, analogs, calTab, tfStats, nbmWin, wintry48, refsAt, nmS, NMQ, NMC, gmlFor, grib2, mdStage: () => mdAll().map(m => [m.stage, m.lv, m.ens]) });
 
 /* ---------- render + boot ---------- */
 /* ====================== 4.4: summary, changes, countdowns, places, history, journal, sharing ====================== */
@@ -5898,7 +5984,7 @@ let typeT = 0;
    Two canvases: one behind the cards (sky, clouds, rain, snow, fog, wind, seasonal particles) and one in front that
    only touches the edges (frost, heat shimmer, warning glow, lightning flash). Off in high contrast; frozen for
    reduced motion; paused when the app is hidden or the radar map is open. */
-const FXP = () => Object.assign({ on: false, deco: false, wid: true, wdeco: true, str: 'full', prev: 'live', dprev: 'live', at: 0, pow: 'auto' }, PREFS.fx || {});
+const FXP = () => Object.assign({ on: true, deco: false, wid: true, wdeco: true, str: 'subtle', wstr: 'full', prev: 'live', dprev: 'live', at: 0, pow: 'auto' }, PREFS.fx || {});
 const FX = { key: '', st: null, b: null, f: null, cb: null, cf: null, w: 0, h: 0, dpr: 1, P: [], A: [], raf: 0, last: 0, iv: 31, flash: 0, nextFlash: 0, bolt: null, frost: null, shoot: null, fw: [], nextFw: 0, deco: '', fClear: false, fVis: true, idle: false, touch: Date.now(), look: '' };
 const FXRM = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 /* Battery: the phone's battery saver, charge level and charger, read from Android about once a minute */
@@ -5910,8 +5996,22 @@ const fxStill = () => FXRM() || (FXP().pow !== 'off' && (LOWB() || FX.idle));
 function fxStillSync() { const st = fxStill(); document.documentElement.classList.toggle('fxstill', st); if (!st && FX.st && document.documentElement.classList.contains('fx')) fxStart(); }
 function fxWake() { FX.touch = Date.now(); if (FX.idle) { FX.idle = false; fxStillSync(); } }
 ['pointerdown', 'touchstart', 'wheel', 'keydown', 'scroll'].forEach(ev => addEventListener(ev, fxWake, { passive: true, capture: true }));
-/* The look the widgets copy: theme on or off, decorations, strength, previews, high contrast */
-function lookSync() { const p = FXP(), o = JSON.stringify({ on: !!p.wid, deco: !!p.wdeco, str: p.str, prev: p.prev, dprev: p.dprev, at: p.at, hc: PREFS.theme === 'hc' }); if (o !== FX.look) { FX.look = o; nat('setLook', o); } }
+/* The look the widgets copy: weather scenes, decorations, strength, previews, and the color theme. The theme goes over as its
+   colors plus the dates it changes for the next year, so the widgets keep up with the season while the app is closed. */
+function lookPal() {
+  const day = ymdIn(Date.now(), TZ).join('-'), key = day + TZ + PREFS.color; if (FX.palK === key) return FX.pal;
+  const n = ([y, m, d]) => y * 1e4 + m * 100 + d, cal = [];
+  if (THM[PREFS.color]) cal.push([0, PREFS.color]);
+  else for (let i = 0; i < 800; i++) { const t = Date.now() + i * 432e5, k = thmDay(t); if (!cal.length || cal[cal.length - 1][1] !== k) cal.push([n(ymdIn(t, TZ)), k]); }
+  const hex = V => ['bg', 'hero', 'line', 'track', 'mute', 'ink', 'cy'].map(x => V[x]), pal = {};
+  cal.forEach(([, k]) => { if (!pal[k]) pal[k] = { d: hex(thmVars(k, false)), l: hex(thmVars(k, true)), r: THM[k].r || [] }; });
+  FX.palK = key; return (FX.pal = { tz: TZ, cal, pal });
+}
+function lookSync() {
+  const p = FXP(), th = PREFS.theme || 'dark';
+  const o = JSON.stringify(Object.assign({ on: !!p.wid, deco: !!p.wdeco, str: p.wstr, prev: p.prev, dprev: p.dprev, at: p.at, hc: th === 'hc', th }, lookPal()));
+  if (o !== FX.look) { FX.look = o; nat('setLook', o); }
+}
 const rnd = (a, b) => a + Math.random() * (b - a);
 /* What the sky is doing at the location right now, from the latest station report (or the hourly forecast) */
 function fxNow(D) {
@@ -5935,7 +6035,7 @@ function fxNow(D) {
 function fxSeason() {
   const L = LX() || { lat: 35 }, [, m, d] = ymdIn(Date.now(), TZ), md = m * 100 + d, s = L.lat < 0 ? (m + 6 - 1) % 12 + 1 : m;
   const season = s === 12 || s <= 2 ? 'winter' : s <= 5 ? 'spring' : s <= 8 ? 'summer' : 'autumn';
-  const hol = md >= 1231 || md <= 101 ? 'newyear' : md >= 1201 && md <= 1226 ? 'xmas' : md >= 207 && md <= 214 ? 'valentine' : md >= 314 && md <= 317 ? 'stpat' : md >= 628 && md <= 705 ? 'july4' : md >= 1015 && md <= 1031 ? 'halloween' : null;
+  const hol = md >= 1230 || md <= 102 ? 'newyear' : md >= 1201 && md <= 1226 ? 'xmas' : md >= 207 && md <= 214 ? 'valentine' : md >= 311 && md <= 317 ? 'stpat' : md >= 628 && md <= 705 ? 'july4' : md >= 1015 && md <= 1031 ? 'halloween' : null;
   return { season, hol };
 }
 const FXPREV = { rain: { pr: 'rain', sky: 'over' }, storm: { pr: 'storm', sky: 'over', warn: 3 }, snow: { pr: 'snow', sky: 'over', T: 28 }, ice: { pr: 'frz', sky: 'over', T: 30 }, hail: { pr: 'hail', sky: 'over' }, fog: { fog: 'fog', sky: 'over' }, smoke: { fog: 'smoke', sky: 'partly' }, wind: { ws: 32, gu: 48, sky: 'partly' }, heat: { feels: 106, T: 101, sky: 'clear', tod: 'day' }, frost: { T: 14, feels: 4, sky: 'clear' }, clear: { sky: 'clear', tod: 'day' }, cloudy: { sky: 'mostly' }, night: { sky: 'clear', tod: 'night' } };
@@ -6144,7 +6244,7 @@ function render() {
   const view = !LX() && !['settings', 'setup', 'loc'].includes(tab) ? vNoLoc : VIEWS[tab];
   const page = view(D), onmap = page === MSLOT, html = onmap ? page : (cr ? card('Problem report', `<p class="sm">The app hit a problem. Screenshot this and send it to Claude so it can be fixed.</p><pre>${esc(cr)}</pre><button class="btn" data-act="clearcrash">Dismiss</button>`) : '') + page;
   if (html !== lastHTML) { const m = $('#main'), sl = document.getElementById('mapslot'); if (sl && sl === m.firstElementChild && sl.firstChild && html.startsWith(MSLOT)) { while (sl.nextSibling) sl.nextSibling.remove(); sl.insertAdjacentHTML('afterend', html.slice(MSLOT.length)); } else m.innerHTML = html; lastHTML = html; }
-  document.documentElement.classList.toggle('onmap', onmap);
+  document.documentElement.classList.toggle('onmap', onmap); barSync();
   if (TL.play && !mapOpen()) tlPlay(false);
   if (tab === 'radar') { mapAttach(D); const sl = $('#radslot'), want = radSrc(); if (sl) { if (RIMG.dataset.src !== want) { RIMG.dataset.src = want; RIMG.src = want; } if (RIMG.parentNode !== sl) sl.prepend(RIMG); } }
   document.querySelectorAll('nav.cmd button').forEach(b => b.classList.toggle('on', b.dataset.t === tab)); { const g = $('#gear'); if (g) g.classList.toggle('on', tab === 'settings'); }
@@ -6201,7 +6301,7 @@ $('#main').addEventListener('click', e => {
   else if (a === 'look' && b.dataset.k === 'ts') { nat('setTextScale', +b.dataset.t); render(); }
   else if (a === 'look' && b.dataset.k === 'ex') { PREFS.ex = b.dataset.t; savePrefs(); lastHTML = ''; render(); }
   else if (a === 'ccall') { CC = new Set(); store.set('cc', []); b.textContent = 'Done'; lastHTML = ''; }
-  else if (a === 'look') { const k = b.dataset.k, v = b.dataset.t; if (k === 'theme') PREFS.theme = v; else PREFS.units = Object.assign({}, U(), { [k]: k === 'h24' ? v === 'true' : v }); savePrefs(); mkFmt(); applyTheme(); nat('setUnits', U().t || 'F', U().w || 'mph', !!U().h24); mapSig = ''; lastSnap = ''; render(); }
+  else if (a === 'look') { const k = b.dataset.k, v = b.dataset.t; if (k === 'theme') PREFS.theme = v; else if (k === 'col') PREFS.color = v; else PREFS.units = Object.assign({}, U(), { [k]: k === 'h24' ? v === 'true' : v }); savePrefs(); mkFmt(); applyTheme(); nat('setUnits', U().t || 'F', U().w || 'mph', !!U().h24); mapSig = ''; lastSnap = ''; render(); }
   else if (a === 'cadd') { const r = CRES[+b.dataset.t]; if (r) setPlace(r); }
   else if (a === 'recent') { const r = (PREFS.recent || [])[+b.dataset.t]; if (r) setPlace(r); }
   else if (a === 'lmode') { setMode(b.dataset.t === 'gps'); }
@@ -6275,7 +6375,7 @@ render(); tick(true);
 setInterval(() => { if (document.visibilityState !== 'hidden' && ltgClock() && (tab === 'weather' || tab === 'more')) render(); }, 30000);
 setInterval(() => tick(false), 10000);
 setInterval(queue, 60000);
-setInterval(() => { powRead(); fxStillSync(); }, 60000);
+setInterval(() => { powRead(); fxStillSync(); if (thmNow() !== THMK) { applyTheme(); lastHTML = ''; queue(); } }, 60000); // the theme changes at midnight on its own
 setInterval(() => { if (!FX.idle && Date.now() - FX.touch > 120e3) { FX.idle = true; fxStillSync(); } }, 15000);
 setInterval(() => { if (tab === 'radar' && document.visibilityState !== 'hidden') { radT = Date.now(); TL.at = 0; render(); } }, 120000);
 /* 4.6: Enter or Space on a folding title works like a tap (keyboards, switch access) */

@@ -76,8 +76,8 @@ final class WidgetFx {
     static String[] season(Calendar cal, double lat) {
         int m = cal.get(Calendar.MONTH) + 1, d = cal.get(Calendar.DAY_OF_MONTH), md = m * 100 + d, sm = lat < 0 ? (m + 6 - 1) % 12 + 1 : m;
         String season = sm == 12 || sm <= 2 ? "winter" : sm <= 5 ? "spring" : sm <= 8 ? "summer" : "autumn";
-        String hol = md >= 1231 || md <= 101 ? "newyear" : md >= 1201 && md <= 1226 ? "xmas" : md >= 207 && md <= 214 ? "valentine"
-                : md >= 314 && md <= 317 ? "stpat" : md >= 628 && md <= 705 ? "july4" : md >= 1015 && md <= 1031 ? "halloween" : null;
+        String hol = md >= 1230 || md <= 102 ? "newyear" : md >= 1201 && md <= 1226 ? "xmas" : md >= 207 && md <= 214 ? "valentine"
+                : md >= 311 && md <= 317 ? "stpat" : md >= 628 && md <= 705 ? "july4" : md >= 1015 && md <= 1031 ? "halloween" : null;
         return new String[]{season, hol};
     }
 
@@ -239,15 +239,20 @@ final class WidgetFx {
     }
 
     /** The sky tint at the top of the widget, matching the app's background for the same reading. */
-    static int tint(Scene s) {
-        if (s.heat > 0) return 0x4A2A12;
-        if (s.cold > 0) return 0x1B4258;
-        if ("storm".equals(s.pr)) return 0x2A1F3D;
-        if (s.pr != null) return 0x16303D;
-        if (s.fog != null || "over".equals(s.sky) || "mostly".equals(s.sky)) return 0x1D2A33;
-        if ("dusk".equals(s.tod)) return 0x3A2A3C;
-        if ("night".equals(s.tod)) return 0x0B1A2E;
-        return 0x123D55;
+    static int tint(Scene s, boolean light) {
+        if (s.heat > 0) return light ? 0xFFDDB8 : 0x4A2A12;
+        if (s.cold > 0) return light ? 0xCDE8F8 : 0x1B4258;
+        if ("storm".equals(s.pr)) return light ? 0xD3CBE4 : 0x2A1F3D;
+        if (s.pr != null) return light ? 0xCBDDE7 : 0x16303D;
+        if (s.fog != null || "over".equals(s.sky) || "mostly".equals(s.sky)) return light ? 0xD6DEE4 : 0x1D2A33;
+        if ("dusk".equals(s.tod)) return light ? 0xF3D6CC : 0x3A2A3C;
+        if ("night".equals(s.tod)) return light ? 0xCFD9EB : 0x0B1A2E;
+        return light ? 0xC4E6F6 : 0x123D55;
+    }
+
+    /** How strongly the sky colors the theme: clear and cloudy skies leave the theme showing, real weather takes over the top. */
+    private static double tintBy(Scene s) {
+        return s.heat > 0 || s.cold > 0 || s.pr != null || s.fog != null ? 0.75 : 0.35;
     }
 
     private static final Map<String, Bitmap> CACHE = new LinkedHashMap<String, Bitmap>(8, 0.75f, true) {
@@ -257,10 +262,10 @@ final class WidgetFx {
         }
     };
 
-    /** The picture behind the widget, sized to it. Cached by reading and size, so redraws reuse it. */
-    static synchronized Bitmap background(Scene s, int wDp, int hDp, float density) {
+    /** The picture behind the widget, sized to it: the theme alone, or with the weather scene. Cached by reading and size, so redraws reuse it. */
+    static synchronized Bitmap background(Scene s, WidgetLook lk, boolean garland, int wDp, int hDp, float density) {
         int day = Calendar.getInstance().get(Calendar.DAY_OF_YEAR);
-        String key = "bg|" + s.key() + "|" + wDp + "x" + hDp + "|" + density + "|" + day;
+        String key = "bg|" + (s == null ? "plain" : s.key()) + "|" + lk.key + "|" + garland + "|" + wDp + "x" + hDp + "|" + density + "|" + day;
         Bitmap hit = CACHE.get(key);
         if (hit != null) return hit;
         float sc = Math.min(density, 2f);
@@ -269,25 +274,43 @@ final class WidgetFx {
         Bitmap bm = Bitmap.createBitmap(Math.max(1, Math.round(wDp * sc)), Math.max(1, Math.round(hDp * sc)), Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(bm);
         cv.scale(sc, sc);
-        drawScene(cv, s, wDp, hDp, new Random(key.hashCode()));
+        drawScene(cv, s, lk, garland, wDp, hDp, new Random(key.hashCode()));
         CACHE.put(key, bm);
         return bm;
     }
 
-    static void drawScene(Canvas cv, Scene s, float w, float h, Random r) {
-        float R = 20f, k = s.k;
+    static void drawScene(Canvas cv, Scene s, WidgetLook lk, boolean garland, float w, float h, Random r) {
+        float R = 20f;
+        boolean light = lk.light;
         Path clip = new Path();
         clip.addRoundRect(new RectF(0, 0, w, h), R, R, Path.Direction.CW);
         cv.save();
         cv.clipPath(clip);
-        // Base: the widget's own dark panel, then the sky tint from the top, as the app's background does.
+        // Base: the color theme, from its tinted top down to the page color, as on the app's top card.
         Paint base = new Paint(Paint.ANTI_ALIAS_FLAG);
-        base.setShader(new LinearGradient(0, 0, 0, h, 0xF2102634, 0xF2070F15, Shader.TileMode.CLAMP));
+        base.setShader(new LinearGradient(0, 0, 0, h, argb(0.96, lk.hero), argb(0.96, lk.bg), Shader.TileMode.CLAMP));
         cv.drawRect(0, 0, w, h, base);
+        if (s != null) weather(cv, s, light, w, h, r);
+        // The theme's ribbon, unless a garland hangs there
+        if (lk.ribbon.length > 1 && !garland) {
+            Paint rb = new Paint(Paint.ANTI_ALIAS_FLAG);
+            rb.setShader(new LinearGradient(0, 0, w, 0, lk.ribbon, null, Shader.TileMode.CLAMP));
+            cv.drawRect(0, 0, w, 3f, rb);
+        }
+        cv.restore();
+        boolean warn = s != null && s.warn >= 3;
+        cv.drawRoundRect(new RectF(0.5f, 0.5f, w - 0.5f, h - 0.5f), R, R, line(warn ? argb(0.85, s.tor || s.warn >= 4 ? 0xC846FF : 0xFF3C3C) : lk.line, warn ? 1.5f : 1f));
+    }
+
+    /** The sky and weather over the theme. In light mode, rain, snow, stars and frost are drawn dark enough to see. */
+    private static void weather(Canvas cv, Scene s, boolean light, float w, float h, Random r) {
+        float k = s.k;
         Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
-        int tc = tint(s);
-        tp.setShader(new RadialGradient(w / 2f, -0.12f * h, Math.max(w * 0.75f, h * 1.25f), new int[]{argb(1, tc), argb(0.55, tc), argb(0, tc)}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+        int tc = tint(s, light);
+        double tb = tintBy(s);
+        tp.setShader(new RadialGradient(w / 2f, -0.12f * h, Math.max(w * 0.75f, h * 1.25f), new int[]{argb(tb, tc), argb(0.55 * tb, tc), argb(0, tc)}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
         cv.drawRect(0, 0, w, h, tp);
+        int ink = light ? 0x1E465F : 0xAFD7F0, flake = light ? 0x7896AF : 0xF0F8FF, pellet = light ? 0x5A7891 : 0xEBF5FF;
 
         boolean night = "night".equals(s.tod), wet = s.pr != null;
         double dir = Math.sin(Math.toRadians(s.wd + 180));
@@ -316,10 +339,10 @@ final class WidgetFx {
             cv.restore();
         }
         if (open && night) {
-            glow(cv, w * 0.86f, h * 0.1f, Math.min(w, h) * 0.45f, argb(0.12 * k, 220, 230, 255));
+            glow(cv, w * 0.86f, h * 0.1f, Math.min(w, h) * 0.45f, argb((light ? 0.3 : 0.12) * k, light ? 0xFFFFFF : 0xDCE6FF));
             int n = count(7, w, h * 0.85f, 1);
             for (int i = 0; i < n; i++) {
-                cv.drawCircle(rnd(r, 0, w), rnd(r, 0, h * 0.85), rnd(r, 0.35, 0.95), fill(argb(rnd(r, 0.25, 0.75) * k, 235, 245, 255)));
+                cv.drawCircle(rnd(r, 0, w), rnd(r, 0, h * 0.85), rnd(r, 0.35, 0.95), fill(argb(rnd(r, 0.25, 0.75) * k * (light ? 0.6 : 1), light ? 0x3C5078 : 0xEBF5FF)));
             }
             if (s.deco && ("july4".equals(s.hol) || "newyear".equals(s.hol))) fireworks(cv, s, w, h, r);
         }
@@ -329,7 +352,7 @@ final class WidgetFx {
         boolean dark = "storm".equals(s.pr) || "over".equals(s.sky);
         for (int i = 0; i < cover; i++) {
             float cx = rnd(r, -0.1, 1.05) * w, cy = rnd(r, -0.08, "over".equals(s.sky) ? 0.45 : 0.28) * h, cs = rnd(r, 0.55, 1.1) * Math.max(0.7f, w / 300f);
-            cloud(cv, cx, cy, cs, ("storm".equals(s.pr) ? 0.30 : "over".equals(s.sky) ? 0.22 : 0.16) * k, dark);
+            cloud(cv, cx, cy, cs, ("storm".equals(s.pr) ? 0.30 : "over".equals(s.sky) ? 0.22 : 0.16) * k, dark, light);
         }
         // Fog, haze, smoke and dust
         if (s.fog != null) {
@@ -344,7 +367,7 @@ final class WidgetFx {
         }
         // Lightning: one bolt behind the readings
         if ("storm".equals(s.pr)) {
-            cv.drawRect(0, 0, w, h, fill(argb(0.05 * k, 220, 230, 255)));
+            if (!light) cv.drawRect(0, 0, w, h, fill(argb(0.05 * k, 220, 230, 255)));
             float x = rnd(r, 0.15, 0.85) * w, y = 0, end = h * rnd(r, 0.45, 0.75);
             Path b = new Path();
             b.moveTo(x, y);
@@ -353,8 +376,8 @@ final class WidgetFx {
                 x += rnd(r, -9, 9);
                 b.lineTo(x, y);
             }
-            cv.drawPath(b, line(argb(0.14 * k, 185, 201, 255), 4f));
-            cv.drawPath(b, line(argb(0.6 * k, 225, 235, 255), 1.2f));
+            cv.drawPath(b, line(argb(0.14 * k, light ? 0x5A46A0 : 0xB9C9FF), 4f));
+            cv.drawPath(b, line(argb((light ? 0.45 : 0.6) * k, light ? 0x5A46A0 : 0xE1EBFF), 1.2f));
         }
         // Rain and drizzle
         float[] rain = "drizzle".equals(s.pr) ? new float[]{9, 6, 0.8f} : "lrain".equals(s.pr) ? new float[]{9, 9, 0.9f}
@@ -364,18 +387,18 @@ final class WidgetFx {
             int n = count(rain[0], w, h, k);
             for (int i = 0; i < n; i++) {
                 float x = rnd(r, -0.1, 1.1) * w, y = rnd(r, 0, 1.05) * h, l = rnd(r, rain[1] * 0.6, rain[1]);
-                cv.drawLine(x, y, x - l * slant, y - l, line(argb(rnd(r, 0.22, 0.5) * k, 175, 215, 240), rain[2]));
+                cv.drawLine(x, y, x - l * slant, y - l, line(argb(rnd(r, 0.22, 0.5) * k * (light ? 0.7 : 1), ink), rain[2]));
             }
         }
         // Snow
         float[] snow = "lsnow".equals(s.pr) ? new float[]{5, 2.0f} : "snow".equals(s.pr) ? new float[]{8, 2.4f} : "hsnow".equals(s.pr) ? new float[]{12, 2.7f} : null;
         if (snow != null) {
             int n = count(snow[0], w, h, k);
-            for (int i = 0; i < n; i++) cv.drawCircle(rnd(r, 0, w), rnd(r, 0, h), rnd(r, snow[1] * 0.4, snow[1]), fill(argb(rnd(r, 0.35, 0.8) * k, 240, 248, 255)));
+            for (int i = 0; i < n; i++) cv.drawCircle(rnd(r, 0, w), rnd(r, 0, h), rnd(r, snow[1] * 0.4, snow[1]), fill(argb(rnd(r, 0.35, 0.8) * k, flake)));
             if (s.blow || s.wind == 2) {
                 for (int i = 0; i < Math.max(2, n / 6); i++) {
                     float x = rnd(r, 0, w), y = rnd(r, 0, h), l = rnd(r, 12, 26);
-                    cv.drawLine(x, y, x + l * sgn, y + rnd(r, -1, 1), line(argb(0.18 * k, 240, 248, 255), 0.9f));
+                    cv.drawLine(x, y, x + l * sgn, y + rnd(r, -1, 1), line(argb(0.18 * k, flake), 0.9f));
                 }
             }
         }
@@ -383,7 +406,7 @@ final class WidgetFx {
         if ("sleet".equals(s.pr) || "hail".equals(s.pr) || "frz".equals(s.pr)) {
             boolean hail = "hail".equals(s.pr);
             int n = count(hail ? 4 : "frz".equals(s.pr) ? 2.5 : 6, w, h, k);
-            for (int i = 0; i < n; i++) cv.drawCircle(rnd(r, 0, w), rnd(r, 0, h), hail ? rnd(r, 1.4, 2.8) : rnd(r, 0.7, 1.3), fill(argb(rnd(r, 0.45, 0.85) * k, 235, 245, 255)));
+            for (int i = 0; i < n; i++) cv.drawCircle(rnd(r, 0, w), rnd(r, 0, h), hail ? rnd(r, 1.4, 2.8) : rnd(r, 0.7, 1.3), fill(argb(rnd(r, 0.45, 0.85) * k, pellet)));
         }
         // Wind
         if (s.wind > 0) {
@@ -391,7 +414,7 @@ final class WidgetFx {
             for (int i = 0; i < Math.max(2, n); i++) {
                 float x = rnd(r, 0, w), y = rnd(r, 0, h), l = rnd(r, 26, 60);
                 Paint g = line(0xFF000000, 1f); // opaque: Android applies the paint's alpha on top of the shader
-                g.setShader(new LinearGradient(x, y, x - sgn * l, y, argb(rnd(r, 0.16, 0.3) * k, 175, 215, 240), argb(0, 175, 215, 240), Shader.TileMode.CLAMP));
+                g.setShader(new LinearGradient(x, y, x - sgn * l, y, argb(rnd(r, 0.16, 0.3) * k, ink), argb(0, ink), Shader.TileMode.CLAMP));
                 Path p = new Path();
                 p.moveTo(x, y);
                 p.quadTo(x - sgn * l / 2, y - 2, x - sgn * l, y);
@@ -417,7 +440,7 @@ final class WidgetFx {
             }
         }
         // Frost growing in from the edges
-        if (s.cold > 0) frost(cv, s, w, h, r);
+        if (s.cold > 0) frost(cv, s, light, w, h, r);
         // A warning here: a red (tornado: purple) glow around the edge
         if (s.warn >= 3) {
             int col = s.tor || s.warn >= 4 ? 0xC846FF : 0xFF3C3C;
@@ -425,21 +448,18 @@ final class WidgetFx {
             g.setShader(new RadialGradient(w / 2, h / 2, Math.max(w, h) * 0.72f, new int[]{argb(0, col), argb(0, col), argb(0.3 * Math.min(1, k + 0.3), col)}, new float[]{0f, Math.min(w, h) * 0.4f / (Math.max(w, h) * 0.72f), 1f}, Shader.TileMode.CLAMP));
             cv.drawRect(0, 0, w, h, g);
         }
-        cv.restore();
-        int border = s.warn >= 3 ? argb(0.85, s.tor || s.warn >= 4 ? 0xC846FF : 0xFF3C3C) : 0xFF1F4A5E;
-        cv.drawRoundRect(new RectF(0.5f, 0.5f, w - 0.5f, h - 0.5f), R, R, line(border, s.warn >= 3 ? 1.5f : 1f));
     }
 
-    private static void cloud(Canvas cv, float x, float y, float s, double a, boolean dark) {
-        int c = dark ? 0x788796 : 0xC8D7E4;
+    private static void cloud(Canvas cv, float x, float y, float s, double a, boolean dark, boolean light) {
+        int c = dark ? (light ? 0x5F6E7D : 0x788796) : light ? 0x96AAB9 : 0xC8D7E4;
         float rr = 22 * s;
         float[][] parts = {{0, 0, 1}, {0.9f, -0.25f, 0.8f}, {1.7f, 0.05f, 0.9f}, {-0.8f, 0.1f, 0.75f}, {0.6f, 0.35f, 0.9f}};
         for (float[] q : parts) glow(cv, x + q[0] * rr, y + q[1] * rr, rr * q[2] * 1.25f, argb(a, c));
     }
 
-    private static void frost(Canvas cv, Scene s, float w, float h, Random r) {
+    private static void frost(Canvas cv, Scene s, boolean light, float w, float h, Random r) {
         float depth = s.cold == 2 ? 20 : 15, al = (s.cold == 2 ? 0.7f : 0.55f) * Math.min(1f, s.k + 0.2f);
-        Paint p = line(argb(0.5 * al, 225, 245, 255), 1f);
+        Paint p = line(argb((light ? 0.7 : 0.5) * al, light ? 0x78AACD : 0xE1F5FF), 1f);
         int top = Math.round(w / 14), side = Math.round(h / 16);
         for (int i = 0; i < top; i++) {
             branch(cv, p, r, rnd(r, 0, w), 0, (float) (Math.PI / 2) + rnd(r, -0.5, 0.5), rnd(r, depth * 0.2, depth * 0.42), 0.9f, 0);
@@ -577,9 +597,9 @@ final class WidgetFx {
     }
 
     /** The season's garland along the top edge, drawn sharp at the screen's density. */
-    static synchronized Bitmap garland(String kind, int wDp, int hDp, float density) {
+    static synchronized Bitmap garland(String kind, boolean light, int wDp, int hDp, float density) {
         float gh = garlandDp(hDp), sc = Math.min(density, 3f);
-        String key = "deco|" + kind + "|" + wDp + "|" + gh + "|" + density;
+        String key = "deco|" + kind + "|" + light + "|" + wDp + "|" + gh + "|" + density;
         Bitmap hit = CACHE.get(key);
         if (hit != null) return hit;
         Bitmap bm = Bitmap.createBitmap(Math.max(1, Math.round(wDp * sc)), Math.max(1, Math.round(gh * sc)), Bitmap.Config.ARGB_8888);
@@ -588,16 +608,16 @@ final class WidgetFx {
         // The app's garland is 24 units tall; scale it to fit, and keep it inside the widget's rounded corners.
         float u = gh / 24f, W = wDp / u, inset = 12f / u;
         cv.scale(u, u);
-        drawGarland(cv, kind, W, inset);
+        drawGarland(cv, kind, light, W, inset);
         CACHE.put(key, bm);
         return bm;
     }
 
-    static void drawGarland(Canvas cv, String kind, float W, float inset) {
+    static void drawGarland(Canvas cv, String kind, boolean light, float W, float inset) {
         float x0 = inset, span = W - inset * 2;
         int n = Math.max(6, Math.round(span / 30f));
         float step = span / n;
-        Paint wire = line(0xFF3A4E44, 1.3f);
+        Paint wire = line(light ? 0xFF5B6B63 : 0xFF3A4E44, 1.3f);
         if ("lights".equals(kind) || "pumpkins".equals(kind) || "bunting".equals(kind) || "summer".equals(kind)) {
             Path p = new Path();
             p.moveTo(x0, 3);
@@ -620,7 +640,7 @@ final class WidgetFx {
                 }
             }
         } else if ("icicles".equals(kind)) {
-            cv.drawRect(x0 - inset * 0.5f, 0, x0 + span + inset * 0.5f, 2, fill(argb(0.55, 220, 240, 255)));
+            cv.drawRect(x0 - inset * 0.5f, 0, x0 + span + inset * 0.5f, 2, fill(light ? argb(0.55, 0x78AACD) : argb(0.55, 220, 240, 255)));
             for (int i = 0; i < n * 2; i++) {
                 float x = x0 + (i + 0.5f) * step / 2, l = 5 + ((i * 7919) % 13);
                 Path p = new Path();
@@ -628,7 +648,7 @@ final class WidgetFx {
                 p.lineTo(x + 2.4f, 1);
                 p.lineTo(x, l + 2);
                 p.close();
-                cv.drawPath(p, fill(argb(0.8, 215, 238, 255)));
+                cv.drawPath(p, fill(light ? argb(0.7, 0x78AACD) : argb(0.8, 215, 238, 255)));
             }
         } else if ("bunting".equals(kind) || "summer".equals(kind)) {
             int[] cols = "bunting".equals(kind) ? new int[]{0xE23B3B, 0xFFFFFF, 0x2F6FE0} : new int[]{0x3FE0FF, 0xFFD23F, 0xFF8A1F, 0x2FD47A};

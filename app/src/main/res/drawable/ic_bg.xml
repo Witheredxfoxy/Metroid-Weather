@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App icon, back layer: radar rings and a sweep on deep teal. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0 h108 v108 h-108 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="108" android:startColor="#FF12607F" android:endColor="#FF06202F" />
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#00000000" android:strokeColor="#FF7FE3FF" android:strokeAlpha="0.5" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M39,54 a15,15 0 1 0 30,0 a15,15 0 1 0 -30,0 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FF7FE3FF" android:strokeAlpha="0.42" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M28,54 a26,26 0 1 0 52,0 a26,26 0 1 0 -52,0 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FF7FE3FF" android:strokeAlpha="0.32" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M17,54 a37,37 0 1 0 74,0 a37,37 0 1 0 -74,0 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FF7FE3FF" android:strokeAlpha="0.2" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M6,54 a48,48 0 1 0 96,0 a48,48 0 1 0 -96,0 Z" />
+    <path android:pathData="M54,54 L81.36,-21.18 A80,80 0 0 1 130.9,31.95 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="54" android:endX="92" android:endY="34" android:startColor="#1F8FE9FF" android:endColor="#9E8FE9FF" />
+        </aapt:attr>
+    </path>
+</vector>

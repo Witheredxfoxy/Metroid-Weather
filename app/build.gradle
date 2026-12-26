@@ -10,8 +10,8 @@ android {
         applicationId 'com.blake.metroidweather'
         minSdk 26
         targetSdk 36
-        versionCode 48
-        versionName '5.2.1'
+        versionCode 49
+        versionName '5.3'
     }
 
     signingConfigs {
